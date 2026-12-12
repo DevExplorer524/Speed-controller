@@ -1,5 +1,6 @@
 ﻿package com.shehabgo.speedinternet.core.data
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -55,12 +56,18 @@ class InstalledAppsRepository(
                     -1
                 }
 
+                val hasInternet = pm.checkPermission(
+                    Manifest.permission.INTERNET,
+                    pkgName,
+                ) == PackageManager.PERMISSION_GRANTED
+
                 apps += AppInfo(
                     packageName = pkgName,
                     uid = appInfo.uid,
                     displayName = label,
                     isSystemApp = isSystem,
                     systemCategory = sysCategory,
+                    hasInternetPermission = hasInternet,
                 )
             }
 

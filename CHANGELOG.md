@@ -5,6 +5,16 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ---
 
+## [1.1.0] - 2026-12-13
+
+### Changed (Closed Testing UX Overhaul)
+- **Dashboard Clarity:** Labeled central Start/Stop power orb (`Start` / `Stop`, `تشغيل` / `إيقاف`) with higher idle contrast, made the speedometer gauge itself tappable to start/stop (`Tap to Start`), added 1-tap quick speed chips (`1M Saver`, `4M Balanced`, `∞ Open`) plus inline `Custom` action inside the speed card, and added a `Start Now` snackbar action when adjusting speed while idle.
+- **Apps Screen Simplification:** Removed duplicate `All` filter bars on Android 10+ by moving advanced VPN scope (`All / Selected / Exclude`) and offline system-app toggle into an Advanced Filtering sheet; hid raw `com.*` package names in favor of clear human-readable status lines; sorted customized/blocked and internet-using apps first; streamlined the per-app quick speed picker from 8 to 5 distinct tiers + manual custom input.
+- **Networks Tab (formerly Profiles):** Renamed tab from `Profiles` (`الملفات`) to `Networks` (`الشبكات`) for immediate clarity, displayed Wi-Fi & Mobile Data cards at all times (auto-enabling switch on speed selection), and unified speed chips across both cards.
+- **Settings & RTL Polish:** Replaced `SingleChoiceSegmentedButtonRow` with a custom RTL-symmetrical `DsSegmentedPillRow` (fixing Arabic right-edge border clipping), simplified technical wording into everyday user language, and shortened onboarding copy.
+
+---
+
 ## [1.0.0] - 2026-12-11
 
 ### Added

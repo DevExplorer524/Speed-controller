@@ -208,6 +208,7 @@ data class AppInfo(
     val displayName: String,
     val isSystemApp: Boolean,
     val systemCategory: Int = -1,
+    val hasInternetPermission: Boolean = true,
 )
 
 enum class AppCategory {

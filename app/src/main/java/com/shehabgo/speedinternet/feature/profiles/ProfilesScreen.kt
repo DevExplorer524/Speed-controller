@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -227,48 +228,49 @@ fun ProfilesScreen(
                 }
 
                 if (!isAutoEnabled) {
-                    EmptyStateCard(
-                        iconRes = R.drawable.ic_speed,
-                        title = stringResource(R.string.profiles_global_limit_title),
-                        description = stringResource(R.string.profiles_empty_note),
-                        actionLabel = stringResource(R.string.profiles_enable_auto_cta),
-                        onActionClick = { onEvent(ProfilesEvent.OnTogglePerNetwork(true)) },
-                    )
-                } else {
-                    SmartNetworkProfileCard(
-                        iconRes = R.drawable.ic_wifi,
-                        title = stringResource(R.string.profiles_wifi_title),
-                        subtitle = stringResource(R.string.profiles_wifi_subtitle),
-                        isCurrentNetwork = uiState.currentTransport == NetworkTransport.WIFI,
-                        limit = uiState.rules.wifiLimit,
-                        unit = uiState.preferredUnit,
-                        unlimitedLabel = unlimitedLabel,
-                        presetOptions = listOf(0L, 15L, 8L, 4L, 2L),
-                        onSelectPreset = { mbps ->
-                            onEvent(ProfilesEvent.OnSelectPresetSpeed(ProfileTargetNetwork.WIFI, mbps))
-                        },
-                        onCustomClick = {
-                            onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.WIFI))
-                        },
-                    )
-
-                    SmartNetworkProfileCard(
-                        iconRes = R.drawable.ic_cellular,
-                        title = stringResource(R.string.profiles_cellular_title),
-                        subtitle = stringResource(R.string.profiles_cellular_subtitle),
-                        isCurrentNetwork = uiState.currentTransport == NetworkTransport.CELLULAR,
-                        limit = uiState.rules.cellularLimit,
-                        unit = uiState.preferredUnit,
-                        unlimitedLabel = unlimitedLabel,
-                        presetOptions = listOf(1L, 2L, 4L, 8L, 0L),
-                        onSelectPreset = { mbps ->
-                            onEvent(ProfilesEvent.OnSelectPresetSpeed(ProfileTargetNetwork.CELLULAR, mbps))
-                        },
-                        onCustomClick = {
-                            onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.CELLULAR))
-                        },
+                    Text(
+                        text = stringResource(R.string.profiles_auto_hint_off),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
+
+                SmartNetworkProfileCard(
+                    iconRes = R.drawable.ic_wifi,
+                    title = stringResource(R.string.profiles_wifi_title),
+                    subtitle = stringResource(R.string.profiles_wifi_subtitle),
+                    isCurrentNetwork = isAutoEnabled && uiState.currentTransport == NetworkTransport.WIFI,
+                    limit = uiState.rules.wifiLimit,
+                    unit = uiState.preferredUnit,
+                    unlimitedLabel = unlimitedLabel,
+                    presetOptions = listOf(1L, 4L, 10L, 0L),
+                    onSelectPreset = { mbps ->
+                        onEvent(ProfilesEvent.OnSelectPresetSpeed(ProfileTargetNetwork.WIFI, mbps))
+                    },
+                    onCustomClick = {
+                        onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.WIFI))
+                    },
+                    modifier = Modifier.alpha(if (isAutoEnabled) 1f else 0.72f),
+                )
+
+                SmartNetworkProfileCard(
+                    iconRes = R.drawable.ic_cellular,
+                    title = stringResource(R.string.profiles_cellular_title),
+                    subtitle = stringResource(R.string.profiles_cellular_subtitle),
+                    isCurrentNetwork = isAutoEnabled && uiState.currentTransport == NetworkTransport.CELLULAR,
+                    limit = uiState.rules.cellularLimit,
+                    unit = uiState.preferredUnit,
+                    unlimitedLabel = unlimitedLabel,
+                    presetOptions = listOf(1L, 4L, 10L, 0L),
+                    onSelectPreset = { mbps ->
+                        onEvent(ProfilesEvent.OnSelectPresetSpeed(ProfileTargetNetwork.CELLULAR, mbps))
+                    },
+                    onCustomClick = {
+                        onEvent(ProfilesEvent.OnEditProfile(ProfileTargetNetwork.CELLULAR))
+                    },
+                    modifier = Modifier.alpha(if (isAutoEnabled) 1f else 0.72f),
+                )
 
                 Spacer(modifier = Modifier.height(SpacingTokens.Spacing400))
             }

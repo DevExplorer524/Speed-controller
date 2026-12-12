@@ -5,7 +5,7 @@
     <!-- Navigation -->
     <string name="nav_dashboard">التحكم</string>
     <string name="nav_apps">التطبيقات</string>
-    <string name="nav_profiles">الملفات</string>
+    <string name="nav_profiles">الشبكات</string>
     <string name="nav_settings">الإعدادات</string>
 
     <!-- VPN Connection States -->
@@ -81,16 +81,16 @@
     <string name="apps_empty_title">لا توجد تطبيقات مطابقة</string>
     <string name="apps_empty_desc">جرّب كلمة بحث أخرى أو امسح المرشحات الحالية.</string>
     <string name="apps_error_title">تعذّر تحميل التطبيقات</string>
-    <string name="apps_per_app_supported">اضغط لتخصيص سرعة مستقلة لهذا التطبيق (أندرويد 10+)</string>
+    <string name="apps_per_app_supported">اضغط على أي تطبيق لتحديد سرعته أو حظره</string>
     <string name="apps_per_app_legacy_note">تخصيص سرعة مختلفة لكل تطبيق يتطلب أندرويد 10 فأعلى. في هذا الإصدار يُستخدم وضع الشمول أو الاستثناء.</string>
     <string name="apps_badge_custom">حد مخصص</string>
 
     <!-- Profiles Screen -->
-    <string name="profiles_title">ملفات الشبكات التلقائية</string>
+    <string name="profiles_title">الشبكات (Wi-Fi وبيانات الجوال)</string>
     <string name="profiles_auto_toggle_title">التبديل التلقائي حسب الشبكة</string>
-    <string name="profiles_auto_toggle_desc">تطبيق حدود سرعة مختلفة تلقائياً عند الانتقال بين Wi-Fi وبيانات الجوال.</string>
-    <string name="profiles_wifi_title">ملف شبكة Wi-Fi</string>
-    <string name="profiles_cellular_title">ملف بيانات الجوال</string>
+    <string name="profiles_auto_toggle_desc">سرعة مختلفة تلقائياً عند الانتقال بين Wi-Fi وبيانات الجوال.</string>
+    <string name="profiles_wifi_title">سرعة شبكة Wi-Fi</string>
+    <string name="profiles_cellular_title">سرعة بيانات الجوال</string>
     <string name="profiles_empty_note">التبديل التلقائي متوقف حالياً. يتم تطبيق الحد المحدد في شاشة التحكم على كافة الشبكات.</string>
     <string name="network_wifi">Wi-Fi</string>
     <string name="network_cellular">بيانات الجوال</string>
@@ -98,7 +98,7 @@
     <string name="network_none">غير متصل</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">إعدادات المحرك والتفضيلات</string>
+    <string name="settings_title">الإعدادات</string>
     <string name="settings_language_title">لغة التطبيق</string>
     <string name="settings_language_desc">التبديل بين العربية والإنجليزية، أو مطابقة لغة النظام.</string>
     <string name="settings_language_system">افتراضي النظام</string>
@@ -112,9 +112,9 @@
     <string name="settings_unit_title">وحدة قياس السرعة</string>
     <string name="settings_block_quic_title">فرض TCP للمتصفحات والفيديو (حجب QUIC UDP:443)</string>
     <string name="settings_block_quic_desc">يجبر المتصفحات وتطبيقات البث على استخدام TCP لضمان إبطاء الإرسال من الخادم دون هدر بيانات.</string>
-    <string name="settings_metered_title">تمييز الشبكة كمحدودة البيانات (أندرويد 10+)</string>
-    <string name="settings_metered_desc">ينبّه التطبيقات لتقليل المزامنة والتحميلات التلقائية في الخلفية.</string>
-    <string name="settings_engine_info_title">محرك تشكيل الحركة المحلي</string>
+    <string name="settings_metered_title">تقليل استهلاك الخلفية</string>
+    <string name="settings_metered_desc">يطلب من التطبيقات تقليل المزامنة والتحميلات التلقائية.</string>
+    <string name="settings_engine_info_title">توفير الباقة والاتصال</string>
     <string name="settings_engine_info_desc">يعتمد على حزمة lwIP الأصلية وخوارزمية Token Bucket للتحكم الدقيق في معدل النقل.</string>
     <string name="settings_disclosure_review">مراجعة إفصاح خصوصية الـ VPN</string>
 
@@ -193,7 +193,7 @@
     <string name="label_speed_limit_fmt">الحد: %1$s</string>
     <string name="label_tier_unlimited_symbol">∞ غير محدود</string>
 
-    <string name="stepper_title">التحكم اللمسي الفوري بالسرعة</string>
+    <string name="stepper_title">السرعة القصوى</string>
     <string name="stepper_unlimited">غير محدود</string>
     <string name="stepper_open">مفتوح</string>
     <string name="status_off">متوقف</string>
@@ -212,7 +212,7 @@
     <string name="profiles_enable_auto_cta">تفعيل التبديل التلقائي</string>
     <string name="profiles_dl_ul_summary">تنزيل %1$s · رفع %2$s</string>
 
-    <string name="settings_header_desc">تخصيص وحدات العرض والمظهر وإعدادات تسريع وتوفير البيانات</string>
+    <string name="settings_header_desc">المظهر واللغة وتوفير الباقة والخصوصية</string>
     <string name="settings_done">تم</string>
     <string name="settings_calibrator_title">الإعداد الموصى به لتوفير البيانات</string>
     <string name="settings_calibrator_desc">يضبط الحد المتوازن (4 Mbps تنزيل / 2 Mbps رفع) ويفعّل توفير بيانات الفيديو محلياً بنقرة واحدة.</string>
@@ -223,8 +223,8 @@
     <string name="settings_lang_ar">العربية</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_lang_system">تلقائي</string>
-    <string name="settings_video_saver_title">توفير بيانات بث الفيديو (يوتيوب وتيك توك)</string>
-    <string name="settings_video_saver_desc">يجبر تطبيقات الفيديو على خفض الدقة تلقائياً لتناسب سرعتك وتمنع استنزاف الباقة.</string>
+    <string name="settings_video_saver_title">توفير بيانات الفيديو</string>
+    <string name="settings_video_saver_desc">يخفض دقة يوتيوب وتيك توك تلقائياً لحفظ باقتك.</string>
     <string name="settings_local_processing">معالجة محلية 100% على جهازك وبدون أي خوادم خارجية</string>
     <string name="settings_view_details">عرض التفاصيل</string>
     <string name="settings_calibration_success">تم تطبيق الإعداد الموصى به (4 Mbps تنزيل / 2 Mbps رفع) مع تفعيل توفير بيانات الفيديو.</string>
@@ -238,12 +238,12 @@
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_next">التالي</string>
     <string name="onboarding_get_started">ابدأ الآن</string>
-    <string name="onboarding_page1_title">تحكم في سرعة الإنترنت فورياً</string>
-    <string name="onboarding_page1_desc">حدّد سرعة التنزيل والرفع للجهاز بالكامل أو لكل تطبيق على حدة لإطالة عمر باقتك ومنع الاستنزاف المفاجئ.</string>
-    <string name="onboarding_page2_title">VPN محلي وخصوصية 100%</string>
-    <string name="onboarding_page2_desc">تتم معالجة وتحديد السرعة محلياً بالكامل داخل هاتفك عبر VpnService—بدون أي خوادم خارجية، بدون تسجيل، وبدون إعلانات.</string>
-    <string name="onboarding_page3_title">توفير ذكي للفيديو والشبكات</string>
-    <string name="onboarding_page3_desc">طبّق سرعات مختلفة تلقائياً بين Wi-Fi وبيانات الجوال، وأجبر تطبيقات الفيديو على خفض الدقة تلقائياً لتوفير الباقة.</string>
+    <string name="onboarding_page1_title">تحكّم بسرعة الإنترنت بسهولة</string>
+    <string name="onboarding_page1_desc">اختر السرعة المناسبة واضغط تشغيل لإيقاف استنزاف الباقة فوراً.</string>
+    <string name="onboarding_page2_title">محلي 100% بخصوصية تامة</string>
+    <string name="onboarding_page2_desc">يعمل بالكامل على جهازك — بدون خوادم خارجية، بدون سجلات، وبدون إعلانات.</string>
+    <string name="onboarding_page3_title">سرعة لكل تطبيق ولكل شبكة</string>
+    <string name="onboarding_page3_desc">حدّد سرعة مستقلة لكل تطبيق وبدّل تلقائياً بين Wi-Fi وبيانات الجوال.</string>
 
     <!-- Unified UX, Dashboard & Session Summary -->
     <string name="mini_bar_active_fmt">نشط · %1$s</string>
@@ -292,8 +292,8 @@
     <string name="settings_battery_exempt">مستثنى — محمي من الإيقاف التلقائي في الخلفية</string>
     <string name="settings_battery_restricted">مقيّد — قد يوقف النظام التحكم في الخلفية</string>
     <string name="settings_battery_action">ضبط</string>
-    <string name="settings_always_on_title">اتصال VPN الدائم (Always-On)</string>
-    <string name="settings_always_on_desc">افتح إعدادات VPN في النظام لإبقاء التحكم بالسرعة مفعّلاً بشكل تلقائي.</string>
+    <string name="settings_always_on_title">تشغيل دائم تلقائي</string>
+    <string name="settings_always_on_desc">افتح إعدادات VPN في النظام لإبقاء التحكم يعمل تلقائياً.</string>
     <string name="settings_open_system">فتح</string>
     <string name="settings_notif_perm_title">إذن الإشعارات غير مفعّل</string>
     <string name="settings_notif_perm_desc">فعّل الإشعارات لعرض السرعة الحية وأزرار الإيقاف السريع في شريط الحالة.</string>
@@ -303,7 +303,7 @@
     <string name="settings_add_tile_btn">إضافة الاختصار</string>
     <string name="settings_tile_added_msg">تمت إضافة الاختصار السريع بنجاح!</string>
     <string name="settings_tile_manual_hint">اسحب شريط الإشعارات للأسفل، اضغط تعديل، واسحب بلاطة \"تحديد السرعة\" للأعلى.</string>
-    <string name="settings_about_header">الخصوصية والدعم والمعلومات</string>
+    <string name="settings_about_header">خيارات متقدمة والخصوصية</string>
     <string name="settings_open_source_title">تراخيص المصادر المفتوحة</string>
     <string name="settings_open_source_desc">حزمة lwIP (رخصة BSD 3-Clause) ومكتبات AndroidX</string>
     <string name="settings_open_source_body">حزمة lwIP TCP/IP (رخصة BSD 3-Clause)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nيُسمح بإعادة التوزيع والاستخدام في الصيغة المصدرية أو الثنائية مع الاحتفاظ بإشعار حقوق النشر وإخلاء المسؤولية المرفق مع الرخصة.\n\nمكتبات AndroidX Jetpack وKotlin Coroutines\nمرخصة بموجب رخصة Apache 2.0.</string>
@@ -325,4 +325,31 @@
     <string name="profiles_global_limit_title">الحد العام الموحّد نشط</string>
     <string name="apps_installed_eyebrow">%1$d تطبيق مثبّت</string>
     <string name="settings_privacy_policy_desc">بدون تتبع أو خوادم خارجية — معالجة محلية 100%</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">تشغيل</string>
+    <string name="action_stop_short">إيقاف</string>
+    <string name="action_start_now">تشغيل الآن</string>
+    <string name="action_custom_short">تخصيص</string>
+    <string name="gauge_tap_to_start">اضغط للتشغيل</string>
+    <string name="quick_preset_save">1M توفير</string>
+    <string name="quick_preset_balanced">4M متوازن</string>
+    <string name="quick_preset_open">∞ مفتوح</string>
+    <string name="dashboard_managed_by_wifi">تلقائي: سرعة Wi-Fi</string>
+    <string name="dashboard_managed_by_cellular">تلقائي: بيانات الجوال</string>
+    <string name="apps_advanced_filters_title">خيارات التصفية المتقدمة</string>
+    <string name="apps_routing_mode_title">نطاق تطبيق التحكم</string>
+    <string name="apps_routing_mode_desc">اختر ما إذا كان التحديد يُطبّق على كل التطبيقات أو المحددة فقط أو باستثناء تطبيقات معينة.</string>
+    <string name="apps_show_offline_system_title">إظهار تطبيقات النظام غير المتصلة</string>
+    <string name="apps_show_offline_system_desc">عرض أدوات مثل الساعة والكاميرا والحاسبة التي لا تستخدم الإنترنت.</string>
+    <string name="apps_status_global">يتبع السرعة العامة</string>
+    <string name="apps_status_custom">سرعة مخصّصة</string>
+    <string name="apps_status_blocked">محظور من الإنترنت</string>
+    <string name="apps_status_excluded">مستثنى من التحديد</string>
+    <string name="apps_status_not_targeted">خارج التطبيقات المحددة</string>
+    <string name="apps_active_mode_banner_only">الوضع النشط: التطبيقات المحددة فقط · اضغط الفلتر للتغيير</string>
+    <string name="apps_active_mode_banner_exclude">الوضع النشط: استثناء المحددة · اضغط الفلتر للتغيير</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · سرعة عالية</string>
+    <string name="speed_tier_10mbps_desc">بث HD سلس وتحميل سريع</string>
+    <string name="profiles_auto_hint_off">اختر أي سرعة بالأسفل لتفعيل التبديل التلقائي فوراً.</string>
 </resources>

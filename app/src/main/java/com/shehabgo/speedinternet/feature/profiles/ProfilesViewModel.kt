@@ -107,8 +107,14 @@ class ProfilesViewModel(
                     presetId = if (event.mbps <= 0L) SpeedLimitConfig.PRESET_UNLIMITED_ID else SpeedLimitConfig.PRESET_CUSTOM_ID,
                 )
                 val updated = when (event.target) {
-                    ProfileTargetNetwork.WIFI -> current.rules.copy(wifiLimit = newLimit)
-                    ProfileTargetNetwork.CELLULAR -> current.rules.copy(cellularLimit = newLimit)
+                    ProfileTargetNetwork.WIFI -> current.rules.copy(
+                        usePerNetworkProfiles = true,
+                        wifiLimit = newLimit,
+                    )
+                    ProfileTargetNetwork.CELLULAR -> current.rules.copy(
+                        usePerNetworkProfiles = true,
+                        cellularLimit = newLimit,
+                    )
                 }
                 saveRules(updated)
             }
@@ -151,8 +157,14 @@ class ProfilesViewModel(
             presetId = SpeedLimitConfig.PRESET_CUSTOM_ID,
         )
         val updated = when (target) {
-            ProfileTargetNetwork.WIFI -> current.rules.copy(wifiLimit = newLimit)
-            ProfileTargetNetwork.CELLULAR -> current.rules.copy(cellularLimit = newLimit)
+            ProfileTargetNetwork.WIFI -> current.rules.copy(
+                usePerNetworkProfiles = true,
+                wifiLimit = newLimit,
+            )
+            ProfileTargetNetwork.CELLULAR -> current.rules.copy(
+                usePerNetworkProfiles = true,
+                cellularLimit = newLimit,
+            )
         }
         draft.value = Draft()
         saveRules(updated)

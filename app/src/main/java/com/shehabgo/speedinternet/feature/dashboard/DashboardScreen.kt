@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,6 +29,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -109,7 +111,14 @@ fun DashboardRoute(
                         formatted,
                     )
                     snackbarHostState.currentSnackbarData?.dismiss()
-                    snackbarHostState.showSnackbar(message = msg, duration = SnackbarDuration.Short)
+                    val result = snackbarHostState.showSnackbar(
+                        message = msg,
+                        actionLabel = if (!effect.isVpnActive) resources.getString(R.string.action_start_now) else null,
+                        duration = if (effect.isVpnActive) SnackbarDuration.Short else SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed && !effect.isVpnActive) {
+                        onToggleVpn()
+                    }
                 }
             }
         }
@@ -235,10 +244,10 @@ fun DashboardScreen(
                     .background(scheme.background)
                     .padding(contentPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing300),
-                verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing400),
+                    .padding(horizontal = SpacingTokens.Spacing500, vertical = SpacingTokens.Spacing200),
+                verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing300),
             ) {
-                // 1. Symmetric Top Utility Bar
+                // 1. Clean Top Utility Bar (Privacy shield + centered title + symmetrical balance spacer)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -275,11 +284,7 @@ fun DashboardScreen(
                         }
                     }
 
-                    SpeedGaugeSquircleButton(
-                        iconRes = R.drawable.ic_tune,
-                        contentDescription = stringResource(R.string.action_custom_limit),
-                        onClick = { onEvent(DashboardEvent.OnOpenCustomSheet) },
-                    )
+                    Spacer(modifier = Modifier.width(SpacingTokens.SquircleIconSize))
                 }
 
                 // Error Action Banner
@@ -317,16 +322,28 @@ fun DashboardScreen(
                     isPopulated = isActive || uiState.trafficSnapshot.totalDownloadedBytes > 0L,
                 )
 
-                // 3. Centerpiece Non-Linear 0–100 Radial Speedometer Gauge
+                // 3. Centerpiece Non-Linear 0–100 Radial Speedometer Gauge (Tappable to Start/Stop)
                 NonLinearSpeedometerGauge(
                     liveSpeedMbps = liveDlMbps,
                     displayValueText = dlDisplayValue,
                     displayUnitText = "Mbps",
                     statusLabel = gaugeStatusLabel,
                     mode = gaugeMode,
+                    onClick = { onEvent(DashboardEvent.OnToggleVpnClick) },
+                    idleActionHint = stringResource(R.string.gauge_tap_to_start),
                 )
 
-                // 4. Tactile Instant Speed Stepper (Single Preset Selector)
+                // 4. Tactile Instant Speed Stepper (Single Preset Selector + 1-Tap Quick Modes + Custom)
+                val managedBadge = if (uiState.usePerNetworkProfiles) {
+                    when (uiState.physicalTransport) {
+                        NetworkTransport.WIFI -> stringResource(R.string.dashboard_managed_by_wifi)
+                        NetworkTransport.CELLULAR -> stringResource(R.string.dashboard_managed_by_cellular)
+                        else -> null
+                    }
+                } else {
+                    null
+                }
+
                 TactileSpeedStepper(
                     currentDlMbps = if (uiState.activeLimit.downloadBytesPerSec <= 0L) {
                         0f
@@ -337,6 +354,8 @@ fun DashboardScreen(
                     onSpeedChange = { dlMbps, ulMbps ->
                         onEvent(DashboardEvent.OnApplySpeedMbps(dlMbps, ulMbps))
                     },
+                    onCustomClick = { onEvent(DashboardEvent.OnOpenCustomSheet) },
+                    managedProfileBadge = managedBadge,
                 )
 
                 // 5. Active Network & Profile Shortcut Pill

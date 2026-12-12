@@ -67,6 +67,7 @@ import com.shehabgo.speedinternet.core.model.AppLanguage
 import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.core.model.ThemeMode
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
+import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
 import com.shehabgo.speedinternet.ui.components.DsToastAlert
 import com.shehabgo.speedinternet.ui.components.ErrorActionBanner
 import com.shehabgo.speedinternet.ui.components.PocketHairlineDivider
@@ -222,40 +223,19 @@ fun SettingsScreen(
                             }
 
                             val themes = remember { listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK) }
-                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                themes.forEachIndexed { index, theme ->
-                                    val selected = uiState.themeMode == theme
-                                    val label = when (theme) {
-                                        ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
-                                        ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
-                                        ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
-                                    }
-                                    SegmentedButton(
-                                        selected = selected,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onEvent(SettingsEvent.OnSelectTheme(theme))
-                                        },
-                                        shape = SegmentedButtonDefaults.itemShape(index = index, count = themes.size),
-                                        colors = SegmentedButtonDefaults.colors(
-                                            activeContainerColor = scheme.primary,
-                                            activeContentColor = scheme.onPrimary,
-                                            activeBorderColor = scheme.primary,
-                                            inactiveContainerColor = scheme.background,
-                                            inactiveContentColor = scheme.onSurfaceVariant,
-                                            inactiveBorderColor = scheme.outlineVariant,
-                                        ),
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
+                            val themeItems = themes.map { theme ->
+                                val label = when (theme) {
+                                    ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+                                    ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+                                    ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
                                 }
+                                theme to label
                             }
+                            DsSegmentedPillRow(
+                                items = themeItems,
+                                selectedItem = uiState.themeMode,
+                                onSelect = { onEvent(SettingsEvent.OnSelectTheme(it)) },
+                            )
                         }
 
                         PocketHairlineDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -287,62 +267,32 @@ fun SettingsScreen(
                             val languages = remember {
                                 listOf(AppLanguage.ARABIC, AppLanguage.ENGLISH, AppLanguage.SYSTEM)
                             }
-                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                languages.forEachIndexed { index, lang ->
-                                    val selected = uiState.appLanguage == lang
-                                    val label = when (lang) {
-                                        AppLanguage.ARABIC -> stringResource(R.string.settings_lang_ar)
-                                        AppLanguage.ENGLISH -> stringResource(R.string.settings_lang_en)
-                                        AppLanguage.SYSTEM -> stringResource(R.string.settings_lang_system)
-                                    }
-                                    SegmentedButton(
-                                        selected = selected,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            onEvent(SettingsEvent.OnSelectLanguage(lang))
-                                        },
-                                        shape = SegmentedButtonDefaults.itemShape(index = index, count = languages.size),
-                                        colors = SegmentedButtonDefaults.colors(
-                                            activeContainerColor = scheme.primary,
-                                            activeContentColor = scheme.onPrimary,
-                                            activeBorderColor = scheme.primary,
-                                            inactiveContainerColor = scheme.background,
-                                            inactiveContentColor = scheme.onSurfaceVariant,
-                                            inactiveBorderColor = scheme.outlineVariant,
-                                        ),
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
+                            val langItems = languages.map { lang ->
+                                val label = when (lang) {
+                                    AppLanguage.ARABIC -> stringResource(R.string.settings_lang_ar)
+                                    AppLanguage.ENGLISH -> stringResource(R.string.settings_lang_en)
+                                    AppLanguage.SYSTEM -> stringResource(R.string.settings_lang_system)
                                 }
+                                lang to label
                             }
+                            DsSegmentedPillRow(
+                                items = langItems,
+                                selectedItem = uiState.appLanguage,
+                                onSelect = { onEvent(SettingsEvent.OnSelectLanguage(it)) },
+                            )
                         }
                     }
                 }
 
-                // Group 2: Flat Canvas Settings Hairline Rows (Engine & Controls)
+                // Group 2: Data Saver & Connection
                 PocketSectionHeader(title = stringResource(R.string.settings_engine_info_title))
 
                 Column(modifier = Modifier.fillMaxWidth()) {
                     SettingsHairlineRow(
-                        iconRes = R.drawable.ic_bolt,
-                        title = stringResource(R.string.settings_calibrator_title),
-                        caption = stringResource(R.string.settings_calibrator_desc),
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onEvent(SettingsEvent.OnAutoCalibrateSpeed)
-                        },
-                    )
-
-                    SettingsHairlineRow(
                         iconRes = R.drawable.ic_video_saver,
                         title = stringResource(R.string.settings_video_saver_title),
                         caption = stringResource(R.string.settings_video_saver_desc),
+                        showDivider = uiState.meteredOptionSupported,
                         onClick = { onEvent(SettingsEvent.OnToggleBlockQuic(!uiState.blockQuicUdp443)) },
                         modifier = Modifier.semantics {
                             role = Role.Switch
@@ -368,6 +318,7 @@ fun SettingsScreen(
                             iconRes = R.drawable.ic_metered,
                             title = stringResource(R.string.settings_metered_title),
                             caption = stringResource(R.string.settings_metered_desc),
+                            showDivider = false,
                             onClick = { onEvent(SettingsEvent.OnToggleMetered(!uiState.markVpnAsMetered)) },
                             modifier = Modifier.semantics {
                                 role = Role.Switch
@@ -388,12 +339,16 @@ fun SettingsScreen(
                             },
                         )
                     }
+                }
 
+                // Group 3: Advanced, Privacy & Reset Hairline Rows
+                PocketSectionHeader(title = stringResource(R.string.settings_about_header))
+
+                Column(modifier = Modifier.fillMaxWidth()) {
                     SettingsHairlineRow(
                         iconRes = R.drawable.ic_engine,
                         title = stringResource(R.string.settings_always_on_title),
                         caption = stringResource(R.string.settings_always_on_desc),
-                        showDivider = false,
                         onClick = {
                             runCatching {
                                 context.startActivity(
@@ -402,12 +357,6 @@ fun SettingsScreen(
                             }
                         },
                     )
-                }
-
-                // Group 3: Privacy, Legal & Reset Hairline Rows
-                PocketSectionHeader(title = stringResource(R.string.settings_about_header))
-
-                Column(modifier = Modifier.fillMaxWidth()) {
                     SettingsHairlineRow(
                         iconRes = R.drawable.ic_shield,
                         title = stringResource(R.string.disclosure_title),

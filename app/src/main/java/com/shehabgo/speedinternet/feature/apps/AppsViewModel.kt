@@ -47,6 +47,7 @@ sealed interface AppsUiState {
         val selectedCategory: AppCategory,
         val showModifiedOnly: Boolean,
         val modifiedCount: Int,
+        val showOfflineSystemApps: Boolean = false,
         val searchQuery: String,
         val preferredUnit: SpeedUnit,
         val perAppCustomSupported: Boolean,
@@ -74,6 +75,7 @@ sealed interface AppsEvent {
     data class OnSearchQueryChanged(val query: String) : AppsEvent
     data class OnCategoryChanged(val category: AppCategory) : AppsEvent
     data class OnToggleModifiedOnly(val enabled: Boolean) : AppsEvent
+    data class OnToggleShowOfflineSystemApps(val enabled: Boolean) : AppsEvent
     data class OnFilterModeChanged(val mode: AppFilterMode) : AppsEvent
     data class OnTogglePackageSelection(val packageName: String) : AppsEvent
     data object OnApplyPendingRoutingChanges : AppsEvent
@@ -134,8 +136,16 @@ class AppsViewModel(
     private val searchQuery = MutableStateFlow("")
     private val selectedCategory = MutableStateFlow(AppCategory.ALL)
     private val showModifiedOnly = MutableStateFlow(false)
+    private val showOfflineSystemApps = MutableStateFlow(false)
     private val editorDraft = MutableStateFlow(EditorDraft())
     private val routingDraft = MutableStateFlow<RoutingDraft?>(null)
+
+    private data class FilterInputs(
+        val query: String,
+        val category: AppCategory,
+        val modifiedOnly: Boolean,
+        val showOfflineSystem: Boolean,
+    )
 
     private var lastBatchBackup: Map<String, LimitPair>? = null
 
@@ -147,10 +157,16 @@ class AppsViewModel(
     val uiState: StateFlow<AppsUiState> = combine(
         loadState,
         preferencesRepository.preferencesFlow,
-        combine(searchQuery, selectedCategory, showModifiedOnly) { q, c, m -> Triple(q, c, m) },
+        combine(searchQuery, selectedCategory, showModifiedOnly, showOfflineSystemApps) { q, c, m, s ->
+            FilterInputs(q, c, m, s)
+        },
         editorDraft,
         routingDraft,
-    ) { load, prefs, (query, category, modifiedOnly), draft, rDraft ->
+    ) { load, prefs, filters, draft, rDraft ->
+        val query = filters.query
+        val category = filters.category
+        val modifiedOnly = filters.modifiedOnly
+        val showOfflineSys = filters.showOfflineSystem
         when (load) {
             LoadState.Loading -> AppsUiState.Loading
             LoadState.Failed -> AppsUiState.Error
@@ -174,8 +190,18 @@ class AppsViewModel(
                 val filtered = load.apps
                     .filter { app ->
                         val appCat = categorizeApp(app)
+                        val hasCustomRule = app.packageName in prefs.perAppLimits
+                        val hideOfflineUtility = !showOfflineSys &&
+                            trimmed.isEmpty() &&
+                            !modifiedOnly &&
+                            category != AppCategory.SYSTEM &&
+                            !hasCustomRule &&
+                            app.isSystemApp &&
+                            !app.hasInternetPermission
+                        if (hideOfflineUtility) return@filter false
+
                         val inCategory = if (modifiedOnly) {
-                            app.packageName in prefs.perAppLimits
+                            hasCustomRule
                         } else {
                             category == AppCategory.ALL || appCat == category
                         }
@@ -197,6 +223,11 @@ class AppsViewModel(
                             customUploadBytesPerSec = custom?.uploadBytesPerSec,
                         )
                     }
+                    .sortedWith(
+                        compareByDescending<AppThrottleRule> { it.isBlocked || it.customDownloadBytesPerSec != null }
+                            .thenBy { it.isSystemApp }
+                            .thenBy { it.displayName.lowercase() },
+                    )
 
                 // Keep Content (with search bar & filters intact) even when filtered is empty,
                 // so the user can edit their search query without losing context.
@@ -211,6 +242,7 @@ class AppsViewModel(
                     selectedCategory = category,
                     showModifiedOnly = modifiedOnly,
                     modifiedCount = modifiedCount,
+                    showOfflineSystemApps = showOfflineSys,
                     searchQuery = query,
                     preferredUnit = prefs.preferredUnit,
                     perAppCustomSupported = perAppCustomSupported,
@@ -244,6 +276,10 @@ class AppsViewModel(
 
             is AppsEvent.OnToggleModifiedOnly -> {
                 showModifiedOnly.value = event.enabled
+            }
+
+            is AppsEvent.OnToggleShowOfflineSystemApps -> {
+                showOfflineSystemApps.value = event.enabled
             }
 
             is AppsEvent.OnFilterModeChanged -> handleFilterModeChange(event.mode)

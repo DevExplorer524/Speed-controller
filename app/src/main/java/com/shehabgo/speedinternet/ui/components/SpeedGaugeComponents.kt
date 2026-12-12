@@ -56,6 +56,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -357,7 +358,10 @@ fun NonLinearSpeedometerGauge(
     statusLabel: String,
     mode: SpeedometerVisualMode,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    idleActionHint: String? = null,
 ) {
+    val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val textMeasurer = rememberTextMeasurer()
 
@@ -389,14 +393,29 @@ fun NonLinearSpeedometerGauge(
         fontFeatureSettings = "tnum",
     )
 
+    val containerModifier = if (onClick != null) {
+        modifier
+            .fillMaxWidth()
+            .clip(Radius500)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = idleActionHint ?: statusLabel,
+            ) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
+    } else {
+        modifier.fillMaxWidth()
+    }
+
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = containerModifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(228.dp)
+                .height(206.dp)
                 .semantics {
                     contentDescription = "$displayValueText $displayUnitText · $statusLabel"
                 },
@@ -404,7 +423,7 @@ fun NonLinearSpeedometerGauge(
         ) {
             Canvas(
                 modifier = Modifier
-                    .size(width = 286.dp, height = 228.dp),
+                    .size(width = 266.dp, height = 206.dp),
             ) {
                 val strokeWidthPx = 24.dp.toPx()
                 val radius = min(size.width / 2f, size.height / 1.54f) - strokeWidthPx / 2f
@@ -547,13 +566,34 @@ fun NonLinearSpeedometerGauge(
                 }
 
                 SpeedometerVisualMode.IDLE -> {
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = scheme.primaryContainer,
+                        border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.30f)),
+                        modifier = Modifier.padding(top = 2.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_power),
+                                contentDescription = null,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = idleActionHint ?: statusLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.primary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -782,7 +822,7 @@ fun ConcentricPowerOrb(
     val scheme = MaterialTheme.colorScheme
 
     val containerColor by animateColorAsState(
-        targetValue = if (isActive) scheme.primary else scheme.surface,
+        targetValue = if (isActive) scheme.primary else scheme.primaryContainer,
         animationSpec = tween(220),
         label = "orbBg",
     )
@@ -792,11 +832,11 @@ fun ConcentricPowerOrb(
         label = "orbContent",
     )
     val innerRingColor by animateColorAsState(
-        targetValue = if (isActive) scheme.onPrimary.copy(alpha = 0.30f) else scheme.primary.copy(alpha = 0.28f),
+        targetValue = if (isActive) scheme.onPrimary.copy(alpha = 0.32f) else scheme.primary.copy(alpha = 0.38f),
         animationSpec = tween(220),
         label = "orbRing",
     )
-    val shadowTint = if (isActive) scheme.primary.copy(alpha = 0.40f) else scheme.primary.copy(alpha = 0.20f)
+    val shadowTint = if (isActive) scheme.primary.copy(alpha = 0.44f) else scheme.primary.copy(alpha = 0.28f)
     val isProminent = sizeDp >= 64
 
     Surface(
@@ -808,7 +848,7 @@ fun ConcentricPowerOrb(
         shape = CircleShape,
         color = containerColor,
         contentColor = contentColor,
-        border = if (!isActive) BorderStroke(1.5.dp, scheme.primary.copy(alpha = 0.22f)) else null,
+        border = if (!isActive) BorderStroke(2.dp, scheme.primary.copy(alpha = 0.65f)) else null,
         modifier = modifier
             .minimumInteractiveComponentSize()
             .size(sizeDp.dp)
@@ -825,7 +865,7 @@ fun ConcentricPowerOrb(
     ) {
         Box(
             modifier = Modifier
-                .padding(if (isProminent) 6.dp else 4.dp)
+                .padding(if (isProminent) 5.dp else 4.dp)
                 .border(
                     width = if (isProminent) 1.5.dp else 1.dp,
                     color = innerRingColor,
@@ -842,21 +882,22 @@ fun ConcentricPowerOrb(
             } else {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_power),
                         contentDescription = null,
                         tint = contentColor,
-                        modifier = Modifier.size(if (isProminent) 28.dp else 20.dp),
+                        modifier = Modifier.size(if (showLabel) 22.dp else if (isProminent) 28.dp else 20.dp),
                     )
-                    if (showLabel) {
+                    if (showLabel && label.isNotBlank()) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                             fontWeight = FontWeight.Bold,
                             color = contentColor,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -945,6 +986,84 @@ fun SettingsHairlineRow(
                     thickness = 1.dp,
                     color = scheme.outlineVariant,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * RTL-safe pill segmented selector replacing Material3 SingleChoiceSegmentedButtonRow
+ * to guarantee symmetrical corner radii and zero border clipping in Arabic & English.
+ */
+@Composable
+fun <T> DsSegmentedPillRow(
+    items: List<Pair<T, String>>,
+    selectedItem: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val scheme = MaterialTheme.colorScheme
+
+    Surface(
+        shape = Radius400,
+        color = scheme.background,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEach { (item, label) ->
+                val isSelected = item == selectedItem
+                val bgColor by animateColorAsState(
+                    targetValue = if (isSelected) scheme.primary else Color.Transparent,
+                    animationSpec = tween(180),
+                    label = "segBg",
+                )
+                val txtColor by animateColorAsState(
+                    targetValue = if (isSelected) scheme.onPrimary else scheme.onSurfaceVariant,
+                    animationSpec = tween(180),
+                    label = "segTxt",
+                )
+
+                Surface(
+                    onClick = {
+                        if (!isSelected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(item)
+                        }
+                    },
+                    shape = Radius300,
+                    color = bgColor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = 40.dp)
+                        .semantics {
+                            role = Role.Tab
+                            selected = isSelected
+                        },
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = txtColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }

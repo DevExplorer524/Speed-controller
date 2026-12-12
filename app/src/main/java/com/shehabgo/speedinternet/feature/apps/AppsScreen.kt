@@ -48,6 +48,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -87,6 +89,7 @@ import com.shehabgo.speedinternet.core.model.SpeedUnit
 import com.shehabgo.speedinternet.ui.components.DsAlertVariant
 import com.shehabgo.speedinternet.ui.components.DsChip
 import com.shehabgo.speedinternet.ui.components.DsChipVariant
+import com.shehabgo.speedinternet.ui.components.DsSegmentedPillRow
 import com.shehabgo.speedinternet.ui.components.DsToastAlert
 import com.shehabgo.speedinternet.ui.components.EmptyStateCard
 import com.shehabgo.speedinternet.ui.components.ErrorActionBanner
@@ -226,7 +229,7 @@ fun AppsScreen(
         }
 
         is AppsUiState.Content -> {
-            val haptic = LocalHapticFeedback.current
+            var showAdvancedFilters by remember { mutableStateOf(false) }
             val filterModes = remember {
                 listOf(
                     AppFilterMode.ALL_APPS to R.string.apps_filter_all,
@@ -265,11 +268,9 @@ fun AppsScreen(
                                     R.string.apps_per_app_legacy_note
                                 },
                             ),
-                            actionIconRes = if (uiState.modifiedCount > 0) R.drawable.ic_close else null,
-                            actionContentDescription = stringResource(R.string.apps_reset_all_btn),
-                            onActionClick = if (uiState.modifiedCount > 0) {
-                                { onEvent(AppsEvent.OnOpenResetAllDialog) }
-                            } else null,
+                            actionIconRes = R.drawable.ic_tune,
+                            actionContentDescription = stringResource(R.string.apps_advanced_filters_title),
+                            onActionClick = { showAdvancedFilters = true },
                         )
 
                         AnimatedVisibility(visible = uiState.pendingRoutingChangesCount > 0) {
@@ -288,6 +289,22 @@ fun AppsScreen(
                             DsToastAlert(
                                 message = stringResource(R.string.apps_only_selected_empty_warning),
                                 variant = DsAlertVariant.Warning,
+                            )
+                        }
+
+                        // Compact indicator if user explicitly switched to Selected or Exclude mode on Android 10+
+                        if (uiState.perAppCustomSupported && uiState.filterMode != AppFilterMode.ALL_APPS) {
+                            DsToastAlert(
+                                message = stringResource(
+                                    if (uiState.filterMode == AppFilterMode.ONLY_SELECTED) {
+                                        R.string.apps_active_mode_banner_only
+                                    } else {
+                                        R.string.apps_active_mode_banner_exclude
+                                    },
+                                ),
+                                variant = DsAlertVariant.Info,
+                                actionLabel = stringResource(R.string.apps_filter_all),
+                                onAction = { onEvent(AppsEvent.OnFilterModeChanged(AppFilterMode.ALL_APPS)) },
                             )
                         }
 
@@ -316,36 +333,13 @@ fun AppsScreen(
                             )
                         }
 
-                        SingleChoiceSegmentedButtonRow(
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            filterModes.forEachIndexed { index, (mode, labelRes) ->
-                                val isSelected = uiState.filterMode == mode
-                                SegmentedButton(
-                                    selected = isSelected,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onEvent(AppsEvent.OnFilterModeChanged(mode))
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = filterModes.size),
-                                    colors = SegmentedButtonDefaults.colors(
-                                        activeContainerColor = scheme.primary,
-                                        activeContentColor = scheme.onPrimary,
-                                        activeBorderColor = scheme.primary,
-                                        inactiveContainerColor = scheme.surface,
-                                        inactiveContentColor = scheme.onSurfaceVariant,
-                                        inactiveBorderColor = scheme.outlineVariant,
-                                    ),
-                                ) {
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
+                        // On Android 7-9 (where per-app speed caps aren't available), keep routing mode inline
+                        if (!uiState.perAppCustomSupported) {
+                            DsSegmentedPillRow(
+                                items = filterModes.map { (mode, res) -> mode to stringResource(res) },
+                                selectedItem = uiState.filterMode,
+                                onSelect = { onEvent(AppsEvent.OnFilterModeChanged(it)) },
+                            )
                         }
                     }
                 }
@@ -457,6 +451,114 @@ fun AppsScreen(
                         }
                     },
                 )
+            }
+
+            if (showAdvancedFilters) {
+                val advSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+                ModalBottomSheet(
+                    onDismissRequest = { showAdvancedFilters = false },
+                    sheetState = advSheetState,
+                    containerColor = scheme.background,
+                    contentColor = scheme.onSurface,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.apps_advanced_filters_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface,
+                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = stringResource(R.string.apps_routing_mode_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.apps_routing_mode_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                            DsSegmentedPillRow(
+                                items = filterModes.map { (mode, res) -> mode to stringResource(res) },
+                                selectedItem = uiState.filterMode,
+                                onSelect = { onEvent(AppsEvent.OnFilterModeChanged(it)) },
+                            )
+                        }
+
+                        PocketHairlineDivider()
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(Radius400)
+                                .toggleable(
+                                    value = uiState.showOfflineSystemApps,
+                                    role = Role.Switch,
+                                    onValueChange = { onEvent(AppsEvent.OnToggleShowOfflineSystemApps(it)) },
+                                )
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.apps_show_offline_system_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(R.string.apps_show_offline_system_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = uiState.showOfflineSystemApps,
+                                onCheckedChange = null,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = scheme.onPrimary,
+                                    checkedTrackColor = scheme.primary,
+                                    uncheckedThumbColor = scheme.onSurfaceVariant,
+                                    uncheckedTrackColor = scheme.surfaceContainer,
+                                    uncheckedBorderColor = scheme.outline,
+                                ),
+                            )
+                        }
+
+                        if (uiState.modifiedCount > 0) {
+                            PocketHairlineDivider()
+                            TextButton(
+                                onClick = {
+                                    showAdvancedFilters = false
+                                    onEvent(AppsEvent.OnOpenResetAllDialog)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize(),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.apps_reset_all_btn),
+                                    color = scheme.error,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
             }
 
             if (uiState.isResetAllDialogOpen) {
@@ -716,12 +818,9 @@ private fun QuickSpeedPickerSheet(
     val options = remember {
         listOf(
             AppSpeedOption(0f, 0f, R.string.tier_default_title, R.string.tier_default_desc, R.drawable.ic_wifi),
-            AppSpeedOption(0.3f, 0.15f, R.string.speed_tier_300k_title, R.string.speed_tier_300k_desc, R.drawable.ic_speed),
             AppSpeedOption(1f, 0.5f, R.string.speed_tier_1mbps_title, R.string.speed_tier_1mbps_desc, R.drawable.ic_speed),
-            AppSpeedOption(2f, 1f, R.string.speed_tier_2mbps_title, R.string.speed_tier_2mbps_desc, R.drawable.ic_shield),
             AppSpeedOption(4f, 2f, R.string.speed_tier_4mbps_title, R.string.speed_tier_4mbps_desc, R.drawable.ic_speed),
-            AppSpeedOption(8f, 4f, R.string.speed_tier_8mbps_title, R.string.speed_tier_8mbps_desc, R.drawable.ic_shield),
-            AppSpeedOption(15f, 7.5f, R.string.speed_tier_15mbps_title, R.string.speed_tier_15mbps_desc, R.drawable.ic_speed),
+            AppSpeedOption(10f, 5f, R.string.speed_tier_10mbps_title, R.string.speed_tier_10mbps_desc, R.drawable.ic_shield),
             AppSpeedOption(-1f, -1f, R.string.tier_blocked_title, R.string.tier_blocked_desc, R.drawable.ic_close),
         )
     }
@@ -1152,10 +1251,19 @@ private fun AppFloatingPillRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val statusSubtitle = when {
+                    filterMode == AppFilterMode.EXCLUDE_SELECTED && rule.isSelected ->
+                        stringResource(R.string.apps_status_excluded)
+                    filterMode == AppFilterMode.ONLY_SELECTED && !rule.isSelected ->
+                        stringResource(R.string.apps_status_not_targeted)
+                    isBlocked -> stringResource(R.string.apps_status_blocked)
+                    hasCustom -> stringResource(R.string.apps_status_custom)
+                    else -> stringResource(R.string.apps_status_global)
+                }
                 Text(
-                    text = rule.packageName,
+                    text = statusSubtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = subtitleColor,
+                    color = if (isBlocked && !isSelectedPill) scheme.error else subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

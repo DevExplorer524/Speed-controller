@@ -5,7 +5,7 @@
     <!-- Navigation -->
     <string name="nav_dashboard">Control</string>
     <string name="nav_apps">Apps</string>
-    <string name="nav_profiles">Profiles</string>
+    <string name="nav_profiles">Networks</string>
     <string name="nav_settings">Settings</string>
 
     <!-- VPN Connection States -->
@@ -81,16 +81,16 @@
     <string name="apps_empty_title">No Matching Apps</string>
     <string name="apps_empty_desc">Try another keyword or clear active filters.</string>
     <string name="apps_error_title">Could Not Load Apps</string>
-    <string name="apps_per_app_supported">Tap to set a custom per-app limit (Android 10+)</string>
+    <string name="apps_per_app_supported">Tap any app to limit or block its speed</string>
     <string name="apps_per_app_legacy_note">Custom per-app speed caps require Android 10+. On this Android version, use include/exclude selection.</string>
     <string name="apps_badge_custom">Custom Limit</string>
 
     <!-- Profiles Screen -->
-    <string name="profiles_title">Network Profiles</string>
-    <string name="profiles_auto_toggle_title">Auto-Switch by Network Type</string>
-    <string name="profiles_auto_toggle_desc">Apply separate speed limits automatically when switching between Wi-Fi and Mobile Data.</string>
-    <string name="profiles_wifi_title">Wi-Fi Profile</string>
-    <string name="profiles_cellular_title">Mobile Data Profile</string>
+    <string name="profiles_title">Networks (Wi-Fi &amp; 5G)</string>
+    <string name="profiles_auto_toggle_title">Auto-Switch by Network</string>
+    <string name="profiles_auto_toggle_desc">Use different speeds automatically on Wi-Fi and Mobile Data.</string>
+    <string name="profiles_wifi_title">Wi-Fi Speed</string>
+    <string name="profiles_cellular_title">Mobile Data Speed</string>
     <string name="profiles_empty_note">Auto-switching is turned off. The dashboard preset applies to all networks.</string>
     <string name="network_wifi">Wi-Fi</string>
     <string name="network_cellular">Mobile Data</string>
@@ -98,7 +98,7 @@
     <string name="network_none">Offline</string>
 
     <!-- Settings Screen -->
-    <string name="settings_title">Engine &amp; Preferences</string>
+    <string name="settings_title">Settings</string>
     <string name="settings_language_title">App Language</string>
     <string name="settings_language_desc">Choose between Arabic and English, or match system language.</string>
     <string name="settings_language_system">System Default</string>
@@ -112,9 +112,9 @@
     <string name="settings_unit_title">Display Speed Unit</string>
     <string name="settings_block_quic_title">Force TCP for Web Video/Browsers (Block QUIC UDP:443)</string>
     <string name="settings_block_quic_desc">Makes Chrome and video apps fall back to TCP so speed caps trigger server-side slowdown without wasted mobile data.</string>
-    <string name="settings_metered_title">Mark VPN as Metered (Android 10+)</string>
-    <string name="settings_metered_desc">Signals background apps to reduce heavy syncs and automatic downloads.</string>
-    <string name="settings_engine_info_title">Local Traffic Shaping Engine</string>
+    <string name="settings_metered_title">Reduce Background Data</string>
+    <string name="settings_metered_desc">Asks apps to pause heavy background syncs and auto-downloads.</string>
+    <string name="settings_engine_info_title">Data Saver &amp; Connection</string>
     <string name="settings_engine_info_desc">Uses native lwIP TCP/IP stack + Token Bucket pacing for low-overhead bandwidth control.</string>
     <string name="settings_disclosure_review">Review VPN Privacy Disclosure</string>
 
@@ -193,7 +193,7 @@
     <string name="label_speed_limit_fmt">Limit: %1$s</string>
     <string name="label_tier_unlimited_symbol">∞ Unlimited</string>
 
-    <string name="stepper_title">Tactile Instant Speed Control</string>
+    <string name="stepper_title">Speed Limit</string>
     <string name="stepper_unlimited">Unlimited</string>
     <string name="stepper_open">Open</string>
     <string name="status_off">OFF</string>
@@ -212,7 +212,7 @@
     <string name="profiles_enable_auto_cta">Enable Auto-Switch</string>
     <string name="profiles_dl_ul_summary">DL %1$s · UL %2$s</string>
 
-    <string name="settings_header_desc">Customize display units, appearance, and speed shaping rules</string>
+    <string name="settings_header_desc">Theme, language, data saver, and privacy options</string>
     <string name="settings_done">Done</string>
     <string name="settings_calibrator_title">Recommended Data-Saver Preset</string>
     <string name="settings_calibrator_desc">Applies a balanced 4 Mbps download / 2 Mbps upload limit and enables video data saving locally with one tap.</string>
@@ -223,8 +223,8 @@
     <string name="settings_lang_ar">العربية</string>
     <string name="settings_lang_en">English</string>
     <string name="settings_lang_system">Auto</string>
-    <string name="settings_video_saver_title">Video Streaming Data Saver (YouTube &amp; TikTok)</string>
-    <string name="settings_video_saver_desc">Forces video apps to automatically lower resolution to match your speed and prevent data waste.</string>
+    <string name="settings_video_saver_title">Video Data Saver</string>
+    <string name="settings_video_saver_desc">Lowers YouTube &amp; TikTok video quality automatically to save data.</string>
     <string name="settings_local_processing">100% on-device local processing without any external servers</string>
     <string name="settings_view_details">View Details</string>
     <string name="settings_calibration_success">Recommended preset applied! Set to Data Saver (4 Mbps DL / 2 Mbps UL) with video data saver enabled.</string>
@@ -238,12 +238,12 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_get_started">Get Started</string>
-    <string name="onboarding_page1_title">Control Your Speed Instantly</string>
-    <string name="onboarding_page1_desc">Set download and upload caps globally or per app to stretch your data plan and stop sudden data drain.</string>
-    <string name="onboarding_page2_title">100% Local &amp; Private VPN</string>
-    <string name="onboarding_page2_desc">All traffic pacing runs strictly on your phone via Android\'s VpnService—no external VPN servers, no logs, and no ads.</string>
-    <string name="onboarding_page3_title">Smart Video &amp; Network Profiles</string>
-    <string name="onboarding_page3_desc">Switch speed profiles automatically between Wi-Fi and Mobile Data, and keep video streaming resolution data-friendly.</string>
+    <string name="onboarding_page1_title">Control Your Internet Speed</string>
+    <string name="onboarding_page1_desc">Pick your speed limit, tap Start, and stop mobile data drain instantly.</string>
+    <string name="onboarding_page2_title">100% Local &amp; Private</string>
+    <string name="onboarding_page2_desc">Runs entirely on your phone — zero external servers, zero logs, zero ads.</string>
+    <string name="onboarding_page3_title">Per-App &amp; Wi-Fi / 5G Rules</string>
+    <string name="onboarding_page3_desc">Set custom limits per app and auto-switch speeds between Wi-Fi and Mobile Data.</string>
 
     <!-- Unified UX, Dashboard & Session Summary -->
     <string name="mini_bar_active_fmt">Active · %1$s</string>
@@ -292,8 +292,8 @@
     <string name="settings_battery_exempt">Unrestricted — protected from background stops</string>
     <string name="settings_battery_restricted">Optimized — system may stop VPN in background</string>
     <string name="settings_battery_action">Configure</string>
-    <string name="settings_always_on_title">Always-On VPN</string>
-    <string name="settings_always_on_desc">Open Android VPN settings to keep Speed Control active automatically.</string>
+    <string name="settings_always_on_title">Keep Running Automatically</string>
+    <string name="settings_always_on_desc">Open Android VPN settings to enable Always-On protection.</string>
     <string name="settings_open_system">Open</string>
     <string name="settings_notif_perm_title">Notification Permission Disabled</string>
     <string name="settings_notif_perm_desc">Enable notifications to view live speeds and quick stop controls in your status bar.</string>
@@ -303,7 +303,7 @@
     <string name="settings_add_tile_btn">Add Tile</string>
     <string name="settings_tile_added_msg">Quick Settings tile added!</string>
     <string name="settings_tile_manual_hint">Pull down Quick Settings, tap Edit, and drag \"Speed Limit\" into your active tiles.</string>
-    <string name="settings_about_header">Privacy, Legal &amp; Support</string>
+    <string name="settings_about_header">Advanced &amp; Privacy</string>
     <string name="settings_open_source_title">Open Source Licenses</string>
     <string name="settings_open_source_desc">lwIP TCP/IP stack (BSD 3-Clause) &amp; AndroidX libraries</string>
     <string name="settings_open_source_body">lwIP TCP/IP Stack (BSD 3-Clause License)\nCopyright (c) 2001-2004 Swedish Institute of Computer Science.\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n3. The name of the author may not be used to endorse or promote products derived from this software without specific prior written permission.\n\nAndroidX Jetpack &amp; Kotlin Coroutines\nLicensed under the Apache License, Version 2.0.</string>
@@ -325,4 +325,31 @@
     <string name="profiles_global_limit_title">Single Global Limit Active</string>
     <string name="apps_installed_eyebrow">%1$d Installed</string>
     <string name="settings_privacy_policy_desc">Zero tracking, no external servers — 100% on-device</string>
+
+    <!-- v1.1 Simplified UX Strings -->
+    <string name="action_start_short">Start</string>
+    <string name="action_stop_short">Stop</string>
+    <string name="action_start_now">Start Now</string>
+    <string name="action_custom_short">Custom</string>
+    <string name="gauge_tap_to_start">Tap to Start</string>
+    <string name="quick_preset_save">1M Saver</string>
+    <string name="quick_preset_balanced">4M Balanced</string>
+    <string name="quick_preset_open">∞ Open</string>
+    <string name="dashboard_managed_by_wifi">Auto: Wi-Fi Speed</string>
+    <string name="dashboard_managed_by_cellular">Auto: Mobile Speed</string>
+    <string name="apps_advanced_filters_title">Advanced Filtering</string>
+    <string name="apps_routing_mode_title">VPN Scope Mode</string>
+    <string name="apps_routing_mode_desc">Choose whether speed control applies to all apps, only selected apps, or excludes chosen apps.</string>
+    <string name="apps_show_offline_system_title">Show Offline System Apps</string>
+    <string name="apps_show_offline_system_desc">Include utility apps like Clock, Camera, or Calculator without internet permission.</string>
+    <string name="apps_status_global">Follows global limit</string>
+    <string name="apps_status_custom">Custom speed limit</string>
+    <string name="apps_status_blocked">Blocked from internet</string>
+    <string name="apps_status_excluded">Excluded from speed limit</string>
+    <string name="apps_status_not_targeted">Not included in selected apps</string>
+    <string name="apps_active_mode_banner_only">Mode: Only Selected Apps · Tap Filter to change</string>
+    <string name="apps_active_mode_banner_exclude">Mode: Exclude Selected Apps · Tap Filter to change</string>
+    <string name="speed_tier_10mbps_title">10 Mbps · High Speed</string>
+    <string name="speed_tier_10mbps_desc">Smooth HD video &amp; fast downloads</string>
+    <string name="profiles_auto_hint_off">Pick any speed below to enable Auto-Switch automatically.</string>
 </resources>

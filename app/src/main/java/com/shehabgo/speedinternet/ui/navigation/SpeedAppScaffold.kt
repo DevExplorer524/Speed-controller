@@ -404,6 +404,9 @@ private fun SpeedGaugeBottomNavBar(
         }
 
         // Raised prominent hero Start/Stop orb protruding cleanly above the bar hairline
+        val shortOrbLabel = stringResource(
+            if (isActive) R.string.action_stop_short else R.string.action_start_short,
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -414,11 +417,11 @@ private fun SpeedGaugeBottomNavBar(
             ConcentricPowerOrb(
                 isActive = isActive,
                 isTransitioning = isTransitioning,
-                label = "",
+                label = shortOrbLabel,
                 contentDescription = actionDesc,
                 onClick = onTogglePower,
-                sizeDp = 70,
-                showLabel = false,
+                sizeDp = 74,
+                showLabel = true,
             )
         }
     }
