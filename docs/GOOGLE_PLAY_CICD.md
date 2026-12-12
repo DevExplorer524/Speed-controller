@@ -39,16 +39,25 @@
 | `KEY_ALIAS` | الاسم المستعار للمفتاح (`keyAlias`) |
 | `KEY_PASSWORD` | كلمة مرور المفتاح (`keyPassword`) |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | المحتوى الكامل لملف JSON الخاص بحساب الخدمة (انسخه كما هو) |
+| `GOOGLE_SERVICES_JSON_BASE64` | محتوى ملف `google-services.json` من Firebase Console مشفراً بـ Base64 (لتفعيل Crashlytics ورفع رموز NDK) |
 
-### تحويل ملف `key-store` إلى Base64 على Windows (PowerShell)
+### تحويل ملف `key-store` و `google-services.json` إلى Base64 على Windows (PowerShell)
 
-نفّذ الأمر التالي داخل مجلد المشروع لنسخ القيمة مباشرة إلى الحافظة (Clipboard):
+نفّذ الأمر التالي داخل مجلد المشروع لنسخ قيمة `KEYSTORE_BASE64` مباشرة إلى الحافظة (Clipboard):
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("key-store")) | Set-Clipboard
 ```
 
-ثم الصقها مباشرة في سر `KEYSTORE_BASE64` على GitHub.
+ولنسخ قيمة `GOOGLE_SERVICES_JSON_BASE64` بعد تحميل `google-services.json` من **Firebase Console → Project Settings → Your apps (Android)** ووضعه في `app/google-services.json`:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("app\google-services.json")) | Set-Clipboard
+```
+
+ثم الصق كل قيمة في السر المقابل لها على GitHub.
+
+> **ملاحظة:** ملف `app/google-services.json` مضاف إلى `.gitignore` حتى لا يُرفع بالخطأ للمستودع العام؛ وعند وجوده محلياً أو في GitHub Secrets تتفعّل إضافات Firebase Crashlytics ورفع رموز NDK (`uploadCrashlyticsSymbolFileRelease`) تلقائياً.
 
 ### (اختياري) ضبط `VERSION_CODE_OFFSET`
 

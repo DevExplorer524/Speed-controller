@@ -3,6 +3,7 @@
 import android.app.Application
 import com.shehabgo.speedinternet.core.data.InstalledAppsRepository
 import com.shehabgo.speedinternet.core.data.SpeedPreferencesRepository
+import com.shehabgo.speedinternet.core.diagnostics.CrashReporter
 import com.shehabgo.speedinternet.core.model.AppPreferences
 import com.shehabgo.speedinternet.core.network.NetworkMonitor
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
@@ -33,6 +34,7 @@ class SpeedInternetApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.initialize(applicationContext)
         preferencesRepository = SpeedPreferencesRepository(applicationContext)
         installedAppsRepository = InstalledAppsRepository(applicationContext)
         networkMonitor = NetworkMonitor(applicationContext)
