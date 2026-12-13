@@ -75,6 +75,10 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
     private var observerJob: Job? = null
     private var statsJob: Job? = null
+    private var dailyUsageJob: Job? = null
+
+    @Volatile
+    private var isDailyLimitThrottled: Boolean = false
 
     @Volatile
     private var currentStructuralKey: StructuralBuilderKey? = null
@@ -137,6 +141,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         val wasStopping = isStopping
         isStopping = true
         observerJob?.cancel()
+        dailyUsageJob?.cancel()
+        isDailyLimitThrottled = false
+        VpnStateHolder.updateDailyLimitThrottled(false)
         statsJob?.cancel()
         // Non-blocking teardown on main thread; NativeVpnEngine.destroy() defers nativeDestroy
         // to the engine thread's finally block if nativeRun is still exiting.
@@ -284,6 +291,45 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
 
     private fun startLiveObservers(app: SpeedInternetApplication) {
         observerJob?.cancel()
+        dailyUsageJob?.cancel()
+        isDailyLimitThrottled = false
+        VpnStateHolder.updateDailyLimitThrottled(false)
+        dailyUsageJob?.cancel()
+        dailyUsageJob = serviceScope.launch(Dispatchers.IO) {
+            while (isActive && !isStopping) {
+                val prefs = latestPrefs
+                val transport = networkMonitor.currentPhysicalTransport()
+                val usedBytes = DailyDataUsageRepository.getTodayWifiUsedBytes(this@SpeedControlVpnService)
+                val shouldThrottle = DailyDataUsagePolicy.shouldThrottleWifi(
+                    transport = transport,
+                    todayWifiUsedBytes = usedBytes,
+                    dailyLimitMb = prefs.dailyWifiLimitMb,
+                )
+                if (shouldThrottle != isDailyLimitThrottled) {
+                    isDailyLimitThrottled = shouldThrottle
+                    VpnStateHolder.updateDailyLimitThrottled(shouldThrottle)
+                    sessionMutex.withLock {
+                        if (!isStopping && nativeEngine != null) {
+                            val effective = resolveEffectiveLimit(prefs, transport)
+                            latestEffectiveLimit = effective
+                            nativeEngine?.updateDynamicLimits(
+                                globalDownloadBps = effective.downloadBytesPerSec,
+                                globalUploadBps = effective.uploadBytesPerSec,
+                                blockQuicUdp443 = prefs.blockQuicUdp443,
+                                perAppOverrides = buildPerAppOverrides(prefs),
+                            )
+                            VpnStateHolder.updateActiveConnectedLimits(
+                                transport = transport,
+                                downloadLimitBytesPerSec = effective.downloadBytesPerSec,
+                                uploadLimitBytesPerSec = effective.uploadBytesPerSec,
+                            )
+                            updateNotification(effective, prefs)
+                        }
+                    }
+                }
+                delay(10_000L)
+            }
+        }
         observerJob = serviceScope.launch {
             var lastObservedLimit: SpeedLimitConfig? = null
             combine(
@@ -563,13 +609,23 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 presetId = SpeedLimitConfig.PRESET_UNLIMITED_ID,
             )
         }
-        if (!prefs.networkProfiles.usePerNetworkProfiles) {
-            return prefs.activeLimit
+        val normalLimit = if (!prefs.networkProfiles.usePerNetworkProfiles) {
+            prefs.activeLimit
+        } else {
+            when (transport) {
+                NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
+                NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
+                NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
+            }
         }
-        return when (transport) {
-            NetworkTransport.WIFI -> prefs.networkProfiles.wifiLimit
-            NetworkTransport.CELLULAR -> prefs.networkProfiles.cellularLimit
-            NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
+        return if (isDailyLimitThrottled && transport == NetworkTransport.WIFI) {
+            SpeedLimitConfig(
+                downloadBytesPerSec = DailyDataUsagePolicy.THROTTLE_900_KBPS_BYTES_PER_SEC,
+                uploadBytesPerSec = DailyDataUsagePolicy.THROTTLE_900_KBPS_BYTES_PER_SEC,
+                presetId = DailyDataUsagePolicy.PRESET_DAILY_LIMIT_THROTTLE_ID,
+            )
+        } else {
+            normalLimit
         }
     }
 
@@ -631,6 +687,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         savedPreUnlimitedConfig = null
 
         observerJob?.cancel()
+        dailyUsageJob?.cancel()
+        isDailyLimitThrottled = false
+        VpnStateHolder.updateDailyLimitThrottled(false)
         statsJob?.cancel()
         stopEngineOnly()
 
@@ -757,10 +816,10 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
         val toggleActionIcon = if (isCurrentlyUnlimited) R.drawable.ic_tune else R.drawable.ic_speed
 
-        val title = if (isCurrentlyUnlimited) {
-            localized.getString(R.string.notif_title_unlimited_temp)
-        } else {
-            localized.getString(R.string.notif_title_active_limit, dlText)
+        val title = when {
+            isDailyLimitThrottled -> localized.getString(R.string.notif_title_daily_throttled)
+            isCurrentlyUnlimited -> localized.getString(R.string.notif_title_unlimited_temp)
+            else -> localized.getString(R.string.notif_title_active_limit, dlText)
         }
         val content = if (liveDlBps != null && liveUlBps != null && totalBytes != null) {
             localized.getString(

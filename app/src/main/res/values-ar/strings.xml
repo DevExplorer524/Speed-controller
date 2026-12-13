@@ -354,6 +354,14 @@
     <string name="profiles_auto_hint_off">اختر أي سرعة بالأسفل لتفعيل التبديل التلقائي فوراً.</string>
     <string name="daily_usage_title">استخدام الواي فاي اليومي</string>
     <string name="daily_usage_used_of_limit">%1$s / 1 GB</string>
+    <string name="daily_usage_used_of_limit_mb">%1$d MB / %2$d MB</string>
+    <string name="daily_usage_throttled_status">مقيّد · 900 Kbps (الحد اليومي)</string>
+    <string name="daily_usage_edit_limit">تعديل الحد</string>
+    <string name="daily_usage_edit_limit_title">الحد اليومي للواي فاي</string>
+    <string name="daily_usage_limit_mb_label">الحد (MB)</string>
+    <string name="daily_usage_save">حفظ</string>
+    <string name="daily_usage_cancel">إلغاء</string>
+    <string name="notif_title_daily_throttled">مقيّد (الحد اليومي) · 900 Kbps</string>
     <string name="daily_usage_permission_rationale">اسمح بصلاحية الوصول إلى الاستخدام لعرض استهلاك الواي فاي اليومي منذ منتصف الليل.</string>
     <string name="daily_usage_grant_permission">منح صلاحية الوصول</string>
 </resources>

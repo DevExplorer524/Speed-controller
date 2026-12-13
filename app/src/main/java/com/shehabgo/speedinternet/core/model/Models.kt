@@ -284,4 +284,5 @@ data class AppPreferences(
     val preferredUnit: SpeedUnit = SpeedUnit.MBPS,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dailyWifiLimitMb: Long = 1024L,
 )

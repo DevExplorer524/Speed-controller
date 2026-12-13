@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,6 +37,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -56,9 +58,14 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shehabgo.speedinternet.SpeedInternetApplication
+import com.shehabgo.speedinternet.core.network.DailyDataUsagePolicy
 import com.shehabgo.speedinternet.core.network.DailyDataUsageRepository
+import com.shehabgo.speedinternet.core.network.VpnStateHolder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -336,10 +343,23 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.width(SpacingTokens.SquircleIconSize))
                 }
 
+                val app = context.applicationContext as? SpeedInternetApplication
+                val prefs by (app?.preferencesRepository?.preferencesFlow
+                    ?: kotlinx.coroutines.flow.flowOf(com.shehabgo.speedinternet.core.model.AppPreferences()))
+                    .collectAsStateWithLifecycle(initialValue = com.shehabgo.speedinternet.core.model.AppPreferences())
+                val isThrottled by VpnStateHolder.isDailyLimitThrottled.collectAsStateWithLifecycle()
+                val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+
                 DailyWifiUsageCard(
                     hasUsageAccess = hasUsageAccess,
                     usedBytes = dailyWifiUsedBytes,
-                    limitBytes = DailyDataUsageRepository.DAILY_LIMIT_BYTES,
+                    limitMb = prefs.dailyWifiLimitMb,
+                    isThrottled = isThrottled,
+                    onSaveLimitMb = { newLimitMb ->
+                        coroutineScope.launch {
+                            app?.preferencesRepository?.setDailyWifiLimitMb(newLimitMb)
+                        }
+                    },
                     onRequestUsageAccess = {
                         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -787,11 +807,14 @@ private fun DashboardRtlLargeFontPreview() {
 private fun DailyWifiUsageCard(
     hasUsageAccess: Boolean,
     usedBytes: Long,
-    limitBytes: Long,
+    limitMb: Long,
+    isThrottled: Boolean,
+    onSaveLimitMb: (Long) -> Unit,
     onRequestUsageAccess: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
+    var showEditDialog by remember { mutableStateOf(false) }
+    var limitInput by remember(limitMb) { mutableStateOf(limitMb.toString()) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -803,12 +826,33 @@ private fun DailyWifiUsageCard(
                 .padding(SpacingTokens.Spacing400),
             verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing200),
         ) {
-            Text(
-                text = stringResource(R.string.daily_usage_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onSurface,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.daily_usage_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface,
+                )
+                TextButton(onClick = {
+                    limitInput = limitMb.toString()
+                    showEditDialog = true
+                }) {
+                    Text(text = stringResource(R.string.daily_usage_edit_limit))
+                }
+            }
+
+            if (isThrottled) {
+                Text(
+                    text = stringResource(R.string.daily_usage_throttled_status),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.error,
+                )
+            }
 
             if (!hasUsageAccess) {
                 Text(
@@ -823,10 +867,11 @@ private fun DailyWifiUsageCard(
                     Text(text = stringResource(R.string.daily_usage_grant_permission))
                 }
             } else {
-                val usedFormatted = Formatter.formatShortFileSize(context, usedBytes)
+                val usedMb = usedBytes / (1024L * 1024L)
+                val limitBytes = (limitMb.coerceAtLeast(1L)) * 1024L * 1024L
                 val progress = (usedBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
                 Text(
-                    text = stringResource(R.string.daily_usage_used_of_limit, usedFormatted),
+                    text = stringResource(R.string.daily_usage_used_of_limit_mb, usedMb, limitMb),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Medium,
                     color = scheme.onSurface,
@@ -839,5 +884,37 @@ private fun DailyWifiUsageCard(
                 )
             }
         }
+    }
+
+    if (showEditDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text(text = stringResource(R.string.daily_usage_edit_limit_title)) },
+            text = {
+                OutlinedTextField(
+                    value = limitInput,
+                    onValueChange = { value -> limitInput = value.filter { it.isDigit() } },
+                    label = { Text(text = stringResource(R.string.daily_usage_limit_mb_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val parsed = limitInput.toLongOrNull()
+                    if (parsed != null && parsed >= 1L) {
+                        onSaveLimitMb(parsed)
+                    }
+                    showEditDialog = false
+                }) {
+                    Text(text = stringResource(R.string.daily_usage_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) {
+                    Text(text = stringResource(R.string.daily_usage_cancel))
+                }
+            },
+        )
     }
 }

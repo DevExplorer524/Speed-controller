@@ -52,6 +52,7 @@ class SpeedPreferencesRepository(private val context: Context) {
         val PREFERRED_UNIT = stringPreferencesKey("preferred_unit")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DAILY_WIFI_LIMIT_MB = longPreferencesKey("daily_wifi_limit_mb")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.speedPrefsDataStore.data
@@ -236,6 +237,12 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setDailyWifiLimitMb(limitMb: Long) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.DAILY_WIFI_LIMIT_MB] = limitMb.coerceAtLeast(1L)
+        }
+    }
+
     internal companion object {
         fun mapPreferences(prefs: Preferences): AppPreferences {
             val defaults = AppPreferences()
@@ -306,6 +313,7 @@ class SpeedPreferencesRepository(private val context: Context) {
                 preferredUnit = preferredUnit,
                 appLanguage = AppLanguage.fromCode(prefs[Keys.APP_LANGUAGE]),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),
+                dailyWifiLimitMb = (prefs[Keys.DAILY_WIFI_LIMIT_MB] ?: defaults.dailyWifiLimitMb).coerceAtLeast(1L),
             )
         }
 

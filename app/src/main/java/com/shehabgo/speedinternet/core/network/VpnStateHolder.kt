@@ -31,6 +31,13 @@ object VpnStateHolder {
     private val _lastSessionSummary = MutableStateFlow<LastSessionSummary?>(null)
     val lastSessionSummary: StateFlow<LastSessionSummary?> = _lastSessionSummary.asStateFlow()
 
+    private val _isDailyLimitThrottled = MutableStateFlow(false)
+    val isDailyLimitThrottled: StateFlow<Boolean> = _isDailyLimitThrottled.asStateFlow()
+
+    fun updateDailyLimitThrottled(throttled: Boolean) {
+        _isDailyLimitThrottled.value = throttled
+    }
+
     @Volatile
     private var activeSessionStartMs: Long? = null
 

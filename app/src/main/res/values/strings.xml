@@ -354,6 +354,14 @@
     <string name="profiles_auto_hint_off">Pick any speed below to enable Auto-Switch automatically.</string>
     <string name="daily_usage_title">Daily Wi-Fi Usage</string>
     <string name="daily_usage_used_of_limit">%1$s / 1 GB</string>
+    <string name="daily_usage_used_of_limit_mb">%1$d MB / %2$d MB</string>
+    <string name="daily_usage_throttled_status">Throttled · 900 Kbps (Daily Limit)</string>
+    <string name="daily_usage_edit_limit">Edit Limit</string>
+    <string name="daily_usage_edit_limit_title">Daily Wi-Fi Limit</string>
+    <string name="daily_usage_limit_mb_label">Limit (MB)</string>
+    <string name="daily_usage_save">Save</string>
+    <string name="daily_usage_cancel">Cancel</string>
+    <string name="notif_title_daily_throttled">Throttled (Daily Limit) · 900 Kbps</string>
     <string name="daily_usage_permission_rationale">Allow Usage Access to view your daily Wi-Fi data usage since midnight.</string>
     <string name="daily_usage_grant_permission">Grant Usage Access</string>
 </resources>
