@@ -1,5 +1,8 @@
 ﻿package com.shehabgo.speedinternet.feature.dashboard
 
+import android.content.Intent
+import android.provider.Settings
+import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,11 +22,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -34,9 +39,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,7 +51,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.shehabgo.speedinternet.core.network.DailyDataUsageRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -160,6 +175,40 @@ fun DashboardScreen(
         }
 
         is DashboardUiState.Content -> {
+            val context = LocalContext.current
+            val lifecycleOwner = LocalLifecycleOwner.current
+            var hasUsageAccess by remember { mutableStateOf(DailyDataUsageRepository.hasUsageAccess(context)) }
+            var dailyWifiUsedBytes by remember { mutableLongStateOf(0L) }
+
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) {
+                        hasUsageAccess = DailyDataUsageRepository.hasUsageAccess(context)
+                        if (hasUsageAccess) {
+                            dailyWifiUsedBytes = DailyDataUsageRepository.getTodayWifiUsedBytes(context)
+                        }
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+            }
+
+            LaunchedEffect(Unit) {
+                while (true) {
+                    val granted = DailyDataUsageRepository.hasUsageAccess(context)
+                    val used = if (granted) {
+                        withContext(Dispatchers.IO) {
+                            DailyDataUsageRepository.getTodayWifiUsedBytes(context)
+                        }
+                    } else {
+                        0L
+                    }
+                    hasUsageAccess = granted
+                    dailyWifiUsedBytes = used
+                    delay(5_000L)
+                }
+            }
+
             val unlimitedLabel = stringResource(R.string.label_unlimited)
             val dlLimitLabel by remember(uiState.activeLimit.downloadBytesPerSec, uiState.preferredUnit, unlimitedLabel) {
                 derivedStateOf {
@@ -286,6 +335,18 @@ fun DashboardScreen(
 
                     Spacer(modifier = Modifier.width(SpacingTokens.SquircleIconSize))
                 }
+
+                DailyWifiUsageCard(
+                    hasUsageAccess = hasUsageAccess,
+                    usedBytes = dailyWifiUsedBytes,
+                    limitBytes = DailyDataUsageRepository.DAILY_LIMIT_BYTES,
+                    onRequestUsageAccess = {
+                        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(intent)
+                    },
+                )
 
                 // Error Action Banner
                 val connError = (uiState.connectionState as? VpnConnectionState.Error)?.errorType
@@ -679,6 +740,65 @@ private fun DashboardIdlePreview() {
     }
 }
 
+@Composable
+private fun DailyWifiUsageCard(
+    hasUsageAccess: Boolean,
+    usedBytes: Long,
+    limitBytes: Long,
+    onRequestUsageAccess: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceVariant.copy(alpha = 0.5f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SpacingTokens.Spacing400),
+            verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing200),
+        ) {
+            Text(
+                text = stringResource(R.string.daily_usage_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+            )
+
+            if (!hasUsageAccess) {
+                Text(
+                    text = stringResource(R.string.daily_usage_permission_rationale),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = onRequestUsageAccess,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.daily_usage_grant_permission))
+                }
+            } else {
+                val usedFormatted = Formatter.formatShortFileSize(context, usedBytes)
+                val progress = (usedBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
+                Text(
+                    text = stringResource(R.string.daily_usage_used_of_limit, usedFormatted),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSurface,
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp),
+                )
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true, locale = "ar", fontScale = 2.0f)
 @Composable
 private fun DashboardRtlLargeFontPreview() {
@@ -719,5 +839,64 @@ private fun DashboardRtlLargeFontPreview() {
             onEvent = {},
             contentPadding = PaddingValues(0.dp),
         )
+    }
+}
+
+@Composable
+private fun DailyWifiUsageCard(
+    hasUsageAccess: Boolean,
+    usedBytes: Long,
+    limitBytes: Long,
+    onRequestUsageAccess: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val context = LocalContext.current
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceVariant.copy(alpha = 0.5f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(SpacingTokens.Spacing400),
+            verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing200),
+        ) {
+            Text(
+                text = stringResource(R.string.daily_usage_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+            )
+
+            if (!hasUsageAccess) {
+                Text(
+                    text = stringResource(R.string.daily_usage_permission_rationale),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = onRequestUsageAccess,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(R.string.daily_usage_grant_permission))
+                }
+            } else {
+                val usedFormatted = Formatter.formatShortFileSize(context, usedBytes)
+                val progress = (usedBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
+                Text(
+                    text = stringResource(R.string.daily_usage_used_of_limit, usedFormatted),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSurface,
+                )
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp),
+                )
+            }
+        }
     }
 }

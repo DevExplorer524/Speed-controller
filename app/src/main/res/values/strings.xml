@@ -352,4 +352,8 @@
     <string name="speed_tier_10mbps_title">10 Mbps · High Speed</string>
     <string name="speed_tier_10mbps_desc">Smooth HD video &amp; fast downloads</string>
     <string name="profiles_auto_hint_off">Pick any speed below to enable Auto-Switch automatically.</string>
+    <string name="daily_usage_title">Daily Wi-Fi Usage</string>
+    <string name="daily_usage_used_of_limit">%1$s / 1 GB</string>
+    <string name="daily_usage_permission_rationale">Allow Usage Access to view your daily Wi-Fi data usage since midnight.</string>
+    <string name="daily_usage_grant_permission">Grant Usage Access</string>
 </resources>

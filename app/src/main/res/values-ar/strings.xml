@@ -352,4 +352,8 @@
     <string name="speed_tier_10mbps_title">10 Mbps · سرعة عالية</string>
     <string name="speed_tier_10mbps_desc">بث HD سلس وتحميل سريع</string>
     <string name="profiles_auto_hint_off">اختر أي سرعة بالأسفل لتفعيل التبديل التلقائي فوراً.</string>
+    <string name="daily_usage_title">استخدام الواي فاي اليومي</string>
+    <string name="daily_usage_used_of_limit">%1$s / 1 GB</string>
+    <string name="daily_usage_permission_rationale">اسمح بصلاحية الوصول إلى الاستخدام لعرض استهلاك الواي فاي اليومي منذ منتصف الليل.</string>
+    <string name="daily_usage_grant_permission">منح صلاحية الوصول</string>
 </resources>
