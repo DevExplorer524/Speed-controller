@@ -312,7 +312,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                         if (!isStopping && nativeEngine != null) {
                             val effective = resolveEffectiveLimit(prefs, transport)
                             latestEffectiveLimit = effective
-                            nativeEngine?.updateDynamicLimits(
+                            nativeEngine?.updateLimits(
                                 globalDownloadBps = effective.downloadBytesPerSec,
                                 globalUploadBps = effective.uploadBytesPerSec,
                                 blockQuicUdp443 = prefs.blockQuicUdp443,
