@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <android/log.h>
 
+#include <algorithm>
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cstdint>
@@ -60,10 +61,10 @@ int64_t monotonic_ns() {
 
 class TokenBucket {
 public:
-    explicit TokenBucket(uint64_t rate_bps = 0, int64_t burst_ms = 100)
+    explicit TokenBucket(uint64_t rate_bps = 0, int64_t burst_ms = 40)
         : rate_bps_(rate_bps), burst_ms_(burst_ms) {
         capacity_ = compute_capacity(rate_bps_);
-        tokens_ = capacity_;
+        tokens_ = (rate_bps_ == 0) ? capacity_ : std::min(capacity_, INITIAL_BURST_CAP_BYTES);
         last_refill_ns_ = monotonic_ns();
     }
 
@@ -72,14 +73,31 @@ public:
         uint64_t old_rate = rate_bps_;
         rate_bps_ = new_rate_bps;
         capacity_ = compute_capacity(rate_bps_);
-        if (rate_bps_ == 0 || old_rate == 0) {
+        if (rate_bps_ == 0) {
             tokens_ = capacity_;
+        } else if (old_rate == 0) {
+            tokens_ = std::min(capacity_, INITIAL_BURST_CAP_BYTES);
         } else if (tokens_ > capacity_) {
             tokens_ = capacity_;
         }
     }
 
     uint64_t rate_bps() const { return rate_bps_; }
+
+    size_t min_pacing_bytes() const {
+        if (rate_bps_ == 0) return 1;
+        // ~25ms pacing cadence at low bitrates, clamped to [512 B, 1500 B] (1 IPv4 wire MSS)
+        uint64_t target = rate_bps_ / 40ULL;
+        if (target < 512ULL) return 512;
+        if (target > 1500ULL) return 1500;
+        return static_cast<size_t>(target);
+    }
+
+    size_t available_bytes(int64_t now_ns) {
+        if (rate_bps_ == 0) return SIZE_MAX;
+        refill(now_ns);
+        return tokens_ >= 1.0 ? static_cast<size_t>(tokens_) : 0;
+    }
 
     size_t try_consume(size_t requested, int64_t now_ns) {
         if (requested == 0) return 0;
@@ -120,27 +138,58 @@ public:
     }
 
 private:
+    static constexpr double MIN_BURST_BYTES = 1500.0;
+    static constexpr double INITIAL_BURST_CAP_BYTES = 1500.0;
+
     double compute_capacity(uint64_t rate_bps) const {
         if (rate_bps == 0) return 1e15;
         double burst = (static_cast<double>(rate_bps) * static_cast<double>(burst_ms_)) / 1000.0;
-        return burst < 4096.0 ? 4096.0 : burst;
+        return burst < MIN_BURST_BYTES ? MIN_BURST_BYTES : burst;
     }
 
     void refill(int64_t now_ns) {
+        // Strict monotonic guard: never rewind last_refill_ns_ on older timestamps
+        if (now_ns <= last_refill_ns_) return;
         int64_t elapsed = now_ns - last_refill_ns_;
         last_refill_ns_ = now_ns;
-        if (rate_bps_ == 0 || elapsed <= 0) return;
+        if (rate_bps_ == 0) return;
         double added = (static_cast<double>(elapsed) / 1e9) * static_cast<double>(rate_bps_);
         tokens_ += added;
         if (tokens_ > capacity_) tokens_ = capacity_;
     }
 
     uint64_t rate_bps_ = 0;
-    int64_t burst_ms_ = 100;
+    int64_t burst_ms_ = 40;
     double capacity_ = 1e15;
     double tokens_ = 1e15;
     int64_t last_refill_ns_ = 0;
 };
+
+constexpr size_t TCP_MSS_BYTES = 1460;
+
+inline size_t tcp_header_bytes(bool is_v6) {
+    return is_v6 ? 60 : 40;
+}
+
+inline size_t udp_header_bytes(bool is_v6) {
+    return is_v6 ? 48 : 28;
+}
+
+inline size_t tcp_wire_bytes(size_t payload_bytes, bool is_v6) {
+    if (payload_bytes == 0) return 0;
+    const size_t hdr = tcp_header_bytes(is_v6);
+    const size_t segs = (payload_bytes + TCP_MSS_BYTES - 1) / TCP_MSS_BYTES;
+    return payload_bytes + segs * hdr;
+}
+
+inline size_t tcp_payload_for_wire_budget(size_t wire_budget, bool is_v6) {
+    const size_t hdr = tcp_header_bytes(is_v6);
+    if (wire_budget <= hdr) return 0;
+    const size_t wire_seg = TCP_MSS_BYTES + hdr;
+    const size_t full_segs = wire_budget / wire_seg;
+    const size_t rem = wire_budget % wire_seg;
+    return full_segs * TCP_MSS_BYTES + (rem > hdr ? (rem - hdr) : 0);
+}
 
 struct BucketPair {
     TokenBucket dl;
@@ -161,6 +210,7 @@ struct TcpSession {
     int sock_fd = -1;
     EpollTag tag{EpollTag::Kind::TCP, this};
     int32_t uid = -1;
+    bool is_ipv6 = false;
     bool connecting = false;
     bool local_fin_received = false;
     bool remote_eof_received = false;
@@ -236,6 +286,7 @@ struct VpnEngineContext {
     std::unordered_set<UdpSession *> udp_sessions;
     std::vector<TcpSession *> pending_tcp_delete;
     std::vector<UdpSession *> pending_udp_delete;
+    size_t tcp_rr_cursor = 0;
 
     std::atomic<uint64_t> total_rx_bytes{0};
     std::atomic<uint64_t> total_tx_bytes{0};
@@ -248,8 +299,8 @@ struct VpnEngineContext {
 void close_tcp_session(TcpSession *s, bool abort_pcb);
 void close_udp_session(UdpSession *s);
 void update_tcp_epoll(TcpSession *s);
-void drain_tcp_tx(TcpSession *s, int64_t now_ns);
-void drain_tcp_rx(TcpSession *s, int64_t now_ns);
+void drain_tcp_tx(TcpSession *s);
+void drain_tcp_rx(TcpSession *s);
 
 constexpr uint64_t BLOCKED_RATE_SENTINEL_BPS = 1ULL;
 
@@ -447,6 +498,21 @@ err_t tun_netif_init(struct netif *netif) {
     return ERR_OK;
 }
 
+size_t rx_min_wire_needed(const TcpSession *s, const TokenBucket &dl) {
+    if (dl.rate_bps() == 0 || !s->pcb) return 1;
+    u16_t snd_space = tcp_sndbuf(s->pcb);
+    size_t max_possible = tcp_wire_bytes(snd_space, s->is_ipv6);
+    size_t pacing = dl.min_pacing_bytes();
+    return max_possible < pacing ? max_possible : pacing;
+}
+
+size_t tx_min_wire_needed(const TcpSession *s, const TokenBucket &ul) {
+    if (ul.rate_bps() == 0 || s->tx_queue.empty()) return 1;
+    size_t queued_wire = tcp_wire_bytes(s->tx_queue.size(), s->is_ipv6);
+    size_t pacing = ul.min_pacing_bytes();
+    return queued_wire < pacing ? queued_wire : pacing;
+}
+
 void update_tcp_epoll(TcpSession *s) {
     if (s->closed || s->sock_fd < 0) return;
 
@@ -456,8 +522,11 @@ void update_tcp_epoll(TcpSession *s) {
     bool want_in = false;
     if (!s->connecting && !s->remote_eof_received && s->pcb != nullptr) {
         u16_t snd_space = tcp_sndbuf(s->pcb);
-        if (snd_space > 0 && (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(now_ns, 1) == 0)) {
-            want_in = true;
+        if (snd_space > 0) {
+            size_t min_wire = rx_min_wire_needed(s, bp.dl);
+            if (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(now_ns, min_wire) == 0) {
+                want_in = true;
+            }
         }
     }
 
@@ -465,7 +534,8 @@ void update_tcp_epoll(TcpSession *s) {
     if (s->connecting) {
         want_out = true;
     } else if (!s->tx_queue.empty()) {
-        if (bp.ul.rate_bps() == 0 || bp.ul.nanos_until_available(now_ns, 1) == 0) {
+        size_t min_wire = tx_min_wire_needed(s, bp.ul);
+        if (bp.ul.rate_bps() == 0 || bp.ul.nanos_until_available(now_ns, min_wire) == 0) {
             want_out = true;
         }
     }
@@ -520,37 +590,66 @@ void close_tcp_session(TcpSession *s, bool abort_pcb) {
     }
 }
 
-void drain_tcp_tx(TcpSession *s, int64_t now_ns) {
+void drain_tcp_tx(TcpSession *s) {
     if (s->closed || s->sock_fd < 0 || s->connecting) return;
 
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
     uint8_t buf[16384];
+    const uint64_t rate = bp.ul.rate_bps();
+    const bool multi_flow = (rate > 0 && s->ctx->tcp_sessions.size() > 1);
+    const size_t turn_limit = multi_flow ? std::max<size_t>(3000, static_cast<size_t>(rate / 20ULL)) : SIZE_MAX;
+    size_t sent_this_turn = 0;
 
     while (!s->tx_queue.empty()) {
-        size_t chunk = s->tx_queue.size() < sizeof(buf) ? s->tx_queue.size() : sizeof(buf);
-        size_t allowed = bp.ul.try_consume(chunk, now_ns);
-        if (allowed == 0) break;
+        if (sent_this_turn >= turn_limit) break;
 
-        for (size_t i = 0; i < allowed; ++i) {
+        int64_t now_ns = monotonic_ns();
+        size_t chunk_payload = s->tx_queue.size() < sizeof(buf) ? s->tx_queue.size() : sizeof(buf);
+        size_t allowed_wire = 0;
+        size_t payload_to_send = chunk_payload;
+
+        if (rate > 0) {
+            size_t min_wire = tx_min_wire_needed(s, bp.ul);
+            if (bp.ul.available_bytes(now_ns) < min_wire) break;
+
+            size_t want_wire = tcp_wire_bytes(chunk_payload, s->is_ipv6);
+            if (multi_flow && want_wire > (turn_limit - sent_this_turn)) {
+                want_wire = turn_limit - sent_this_turn;
+            }
+            allowed_wire = bp.ul.try_consume(want_wire, now_ns);
+            payload_to_send = tcp_payload_for_wire_budget(allowed_wire, s->is_ipv6);
+            if (payload_to_send == 0) {
+                bp.ul.refund(allowed_wire);
+                break;
+            }
+            if (payload_to_send > chunk_payload) payload_to_send = chunk_payload;
+        }
+
+        for (size_t i = 0; i < payload_to_send; ++i) {
             buf[i] = s->tx_queue[i];
         }
 
-        ssize_t sent = send(s->sock_fd, buf, allowed, MSG_NOSIGNAL);
+        ssize_t sent = send(s->sock_fd, buf, payload_to_send, MSG_NOSIGNAL);
         if (sent > 0) {
             size_t n = static_cast<size_t>(sent);
+            size_t actual_wire = tcp_wire_bytes(n, s->is_ipv6);
             s->tx_queue.erase(s->tx_queue.begin(), s->tx_queue.begin() + n);
-            s->ctx->total_tx_bytes.fetch_add(n, std::memory_order_relaxed);
+            s->ctx->total_tx_bytes.fetch_add(rate > 0 ? actual_wire : n, std::memory_order_relaxed);
+            sent_this_turn += actual_wire;
             if (s->pcb != nullptr) {
                 tcp_recved(s->pcb, static_cast<u16_t>(n));
             }
-            if (n < allowed) {
-                bp.ul.refund(allowed - n);
+            if (rate > 0 && allowed_wire > actual_wire) {
+                bp.ul.refund(allowed_wire - actual_wire);
+            }
+            if (n < payload_to_send) {
                 break;
             }
         } else if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            bp.ul.refund(allowed);
+            if (rate > 0) bp.ul.refund(allowed_wire);
             break;
         } else {
+            if (rate > 0) bp.ul.refund(allowed_wire);
             close_tcp_session(s, true);
             return;
         }
@@ -568,38 +667,64 @@ void drain_tcp_tx(TcpSession *s, int64_t now_ns) {
     update_tcp_epoll(s);
 }
 
-void drain_tcp_rx(TcpSession *s, int64_t now_ns) {
+void drain_tcp_rx(TcpSession *s) {
     if (s->closed || s->sock_fd < 0 || s->connecting || !s->pcb) return;
 
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
     uint8_t buf[16384];
+    const uint64_t rate = bp.dl.rate_bps();
+    const bool multi_flow = (rate > 0 && s->ctx->tcp_sessions.size() > 1);
+    const size_t turn_limit = multi_flow ? std::max<size_t>(3000, static_cast<size_t>(rate / 20ULL)) : SIZE_MAX;
+    size_t rcvd_this_turn = 0;
 
     while (!s->closed && s->pcb && !s->remote_eof_received) {
+        if (rcvd_this_turn >= turn_limit) break;
+
         u16_t snd_space = tcp_sndbuf(s->pcb);
         if (snd_space == 0) break;
 
-        size_t max_read = sizeof(buf);
-        if (snd_space < max_read) max_read = snd_space;
-        size_t allowed = bp.dl.try_consume(max_read, now_ns);
-        if (allowed == 0) break;
+        int64_t now_ns = monotonic_ns();
+        size_t max_payload = sizeof(buf);
+        if (snd_space < max_payload) max_payload = snd_space;
+        size_t allowed_wire = 0;
+        size_t read_limit = max_payload;
 
-        ssize_t n = recv(s->sock_fd, buf, allowed, 0);
+        if (rate > 0) {
+            size_t min_wire = rx_min_wire_needed(s, bp.dl);
+            if (bp.dl.available_bytes(now_ns) < min_wire) break;
+
+            size_t want_wire = tcp_wire_bytes(max_payload, s->is_ipv6);
+            if (multi_flow && want_wire > (turn_limit - rcvd_this_turn)) {
+                want_wire = turn_limit - rcvd_this_turn;
+            }
+            allowed_wire = bp.dl.try_consume(want_wire, now_ns);
+            read_limit = tcp_payload_for_wire_budget(allowed_wire, s->is_ipv6);
+            if (read_limit == 0) {
+                bp.dl.refund(allowed_wire);
+                break;
+            }
+            if (read_limit > max_payload) read_limit = max_payload;
+        }
+
+        ssize_t n = recv(s->sock_fd, buf, read_limit, 0);
         if (n > 0) {
             size_t bytes_read = static_cast<size_t>(n);
-            if (bytes_read < allowed) {
-                bp.dl.refund(allowed - bytes_read);
+            size_t actual_wire = tcp_wire_bytes(bytes_read, s->is_ipv6);
+            if (rate > 0 && allowed_wire > actual_wire) {
+                bp.dl.refund(allowed_wire - actual_wire);
             }
             u16_t len = static_cast<u16_t>(bytes_read);
             err_t err = tcp_write(s->pcb, buf, len, TCP_WRITE_FLAG_COPY);
             if (err == ERR_OK) {
-                s->ctx->total_rx_bytes.fetch_add(static_cast<uint64_t>(len), std::memory_order_relaxed);
+                s->ctx->total_rx_bytes.fetch_add(rate > 0 ? actual_wire : static_cast<uint64_t>(len), std::memory_order_relaxed);
+                rcvd_this_turn += actual_wire;
                 tcp_output(s->pcb);
             } else {
                 close_tcp_session(s, true);
                 return;
             }
         } else if (n == 0) {
-            bp.dl.refund(allowed);
+            if (rate > 0) bp.dl.refund(allowed_wire);
             s->remote_eof_received = true;
             if (s->local_fin_received && s->tx_queue.empty()) {
                 close_tcp_session(s, false);
@@ -608,8 +733,8 @@ void drain_tcp_rx(TcpSession *s, int64_t now_ns) {
             }
             return;
         } else {
+            if (rate > 0) bp.dl.refund(allowed_wire);
             if (errno == EAGAIN || errno == EWOULDBLOCK) {
-                bp.dl.refund(allowed);
                 break;
             }
             close_tcp_session(s, true);
@@ -633,7 +758,7 @@ err_t tcp_recv_cb(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
     }
     if (p == nullptr) {
         s->local_fin_received = true;
-        drain_tcp_tx(s, monotonic_ns());
+        drain_tcp_tx(s);
         return ERR_OK;
     }
 
@@ -648,14 +773,14 @@ err_t tcp_recv_cb(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
     }
     pbuf_free(p);
 
-    drain_tcp_tx(s, monotonic_ns());
+    drain_tcp_tx(s);
     return ERR_OK;
 }
 
 err_t tcp_sent_cb(void *arg, struct tcp_pcb *pcb, u16_t len) {
     auto *s = static_cast<TcpSession *>(arg);
     if (!s || s->closed) return ERR_OK;
-    drain_tcp_rx(s, monotonic_ns());
+    drain_tcp_rx(s);
     return ERR_OK;
 }
 
@@ -670,9 +795,8 @@ void tcp_err_cb(void *arg, err_t err) {
 err_t tcp_poll_cb(void *arg, struct tcp_pcb *pcb) {
     auto *s = static_cast<TcpSession *>(arg);
     if (!s || s->closed) return ERR_OK;
-    int64_t now_ns = monotonic_ns();
-    drain_tcp_tx(s, now_ns);
-    if (!s->closed) drain_tcp_rx(s, now_ns);
+    drain_tcp_tx(s);
+    if (!s->closed) drain_tcp_rx(s);
     return ERR_OK;
 }
 
@@ -714,8 +838,10 @@ err_t tcp_accept_cb(void *arg, struct tcp_pcb *pcb, err_t err) {
 
     int one = 1;
     setsockopt(sock_fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
-    // Clamp upstream socket receive buffer to avoid kernel-level mega bursts
-    int rcvbuf = 32768;
+    // Clamp upstream socket receive buffer tightly at low bitrates to avoid kernel-level bursts
+    BucketPair &initial_bp = buckets_for_uid(ctx, uid);
+    uint64_t dl_rate = initial_bp.dl.rate_bps();
+    int rcvbuf = (dl_rate > 0 && dl_rate <= 250000ULL) ? 16384 : 32768;
     setsockopt(sock_fd, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf));
 
     if (env) {
@@ -737,6 +863,7 @@ err_t tcp_accept_cb(void *arg, struct tcp_pcb *pcb, err_t err) {
     s->ctx = ctx;
     s->pcb = pcb;
     s->sock_fd = sock_fd;
+    s->is_ipv6 = (family == AF_INET6);
     s->connecting = (rc < 0 && errno == EINPROGRESS);
     s->created_ns = monotonic_ns();
     s->uid = uid;
@@ -787,15 +914,17 @@ void close_udp_session(UdpSession *s) {
     }
 }
 
-void drain_udp_tx(UdpSession *s, int64_t now_ns) {
+void drain_udp_tx(UdpSession *s) {
     if (!s || s->closed || s->sock_fd < 0) return;
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
+    const size_t udp_hdr = udp_header_bytes(s->is_ipv6);
 
     while (!s->tx_queue.empty()) {
         const UdpPacket &pkt = s->tx_queue.front();
+        const size_t wire_cost = pkt.data.size() + udp_hdr;
         // Fast-path DNS (port 53) without bandwidth throttling
         if (pkt.port != 53 && bp.ul.rate_bps() > 0) {
-            if (!bp.ul.try_consume_exact(pkt.data.size(), now_ns)) {
+            if (!bp.ul.try_consume_exact(wire_cost, monotonic_ns())) {
                 break;
             }
         }
@@ -806,10 +935,13 @@ void drain_udp_tx(UdpSession *s, int64_t now_ns) {
             ssize_t sent = sendto(s->sock_fd, pkt.data.data(), pkt.data.size(), 0,
                                   reinterpret_cast<struct sockaddr *>(&ss), len);
             if (sent > 0) {
-                s->ctx->total_tx_bytes.fetch_add(static_cast<uint64_t>(sent), std::memory_order_relaxed);
+                uint64_t counted = (pkt.port != 53 && bp.ul.rate_bps() > 0)
+                    ? static_cast<uint64_t>(wire_cost)
+                    : static_cast<uint64_t>(sent);
+                s->ctx->total_tx_bytes.fetch_add(counted, std::memory_order_relaxed);
             } else if (errno == EAGAIN || errno == EWOULDBLOCK) {
                 if (pkt.port != 53 && bp.ul.rate_bps() > 0) {
-                    bp.ul.refund(pkt.data.size());
+                    bp.ul.refund(wire_cost);
                 }
                 break;
             }
@@ -856,7 +988,7 @@ void udp_session_recv_cb(
     pbuf_free(p);
 
     s->tx_queue.push_back(std::move(pkt));
-    drain_udp_tx(s, s->last_active_ns);
+    drain_udp_tx(s);
 }
 
 static void udp_drop_recv_cb(
@@ -960,9 +1092,10 @@ void udp_accept_cb(
     udp_recv(pcb, udp_session_recv_cb, s);
 }
 
-void handle_udp_socket_readable(UdpSession *s, int64_t now_ns) {
+void handle_udp_socket_readable(UdpSession *s) {
     if (!s || s->closed || s->sock_fd < 0 || !s->pcb) return;
     BucketPair &bp = buckets_for_uid(s->ctx, s->uid);
+    const size_t udp_hdr = udp_header_bytes(s->is_ipv6);
     uint8_t buf[65536];
 
     for (int iter = 0; iter < 16; ++iter) {
@@ -983,11 +1116,13 @@ void handle_udp_socket_readable(UdpSession *s, int64_t now_ns) {
         u16_t from_port = 0;
         if (!sockaddr_to_ip_addr(&from_ss, &from_ip, &from_port)) continue;
 
+        int64_t now_ns = monotonic_ns();
         s->last_active_ns = now_ns;
+        const size_t wire_cost = static_cast<size_t>(n) + udp_hdr;
 
-        // DNS bypasses download rate-limit; non-DNS UDP uses TokenBucket tail-drop
+        // DNS bypasses download rate-limit; non-DNS UDP uses TokenBucket tail-drop (wire-cost accounted)
         if (from_port != 53 && bp.dl.rate_bps() > 0) {
-            if (!bp.dl.try_consume_exact(static_cast<size_t>(n), now_ns)) {
+            if (!bp.dl.try_consume_exact(wire_cost, now_ns)) {
                 s->ctx->dropped_udp_packets.fetch_add(1, std::memory_order_relaxed);
                 continue;
             }
@@ -1000,7 +1135,10 @@ void handle_udp_socket_readable(UdpSession *s, int64_t now_ns) {
         }
         std::memcpy(q->payload, buf, static_cast<size_t>(n));
         if (udp_sendfrom(s->pcb, q, &from_ip, from_port) == ERR_OK) {
-            s->ctx->total_rx_bytes.fetch_add(static_cast<uint64_t>(n), std::memory_order_relaxed);
+            uint64_t counted = (from_port != 53 && bp.dl.rate_bps() > 0)
+                ? static_cast<uint64_t>(wire_cost)
+                : static_cast<uint64_t>(n);
+            s->ctx->total_rx_bytes.fetch_add(counted, std::memory_order_relaxed);
         }
         pbuf_free(q);
     }
@@ -1113,7 +1251,8 @@ void handle_tun_writable(VpnEngineContext *ctx) {
     update_tun_epoll(ctx);
 }
 
-int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t now_ns, int64_t next_tcp_tmr_ns) {
+int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t next_tcp_tmr_ns) {
+    int64_t now_ns = monotonic_ns();
     int64_t wait_ns = next_tcp_tmr_ns - now_ns;
     if (wait_ns < 0) wait_ns = 0;
 
@@ -1121,11 +1260,13 @@ int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t now_ns, int64_t next
         if (s->closed || s->connecting) continue;
         BucketPair &bp = buckets_for_uid(ctx, s->uid);
         if (!s->rx_epoll_enabled && !s->remote_eof_received && s->pcb && tcp_sndbuf(s->pcb) > 0 && bp.dl.rate_bps() > 0) {
-            int64_t dl_wait = bp.dl.nanos_until_available(now_ns, 1);
+            size_t min_wire = rx_min_wire_needed(s, bp.dl);
+            int64_t dl_wait = bp.dl.nanos_until_available(now_ns, min_wire);
             if (dl_wait < wait_ns) wait_ns = dl_wait;
         }
         if (!s->tx_epoll_enabled && !s->tx_queue.empty() && bp.ul.rate_bps() > 0) {
-            int64_t ul_wait = bp.ul.nanos_until_available(now_ns, 1);
+            size_t min_wire = tx_min_wire_needed(s, bp.ul);
+            int64_t ul_wait = bp.ul.nanos_until_available(now_ns, min_wire);
             if (ul_wait < wait_ns) wait_ns = ul_wait;
         }
     }
@@ -1134,7 +1275,8 @@ int compute_epoll_timeout_ms(VpnEngineContext *ctx, int64_t now_ns, int64_t next
         if (s->closed || s->tx_queue.empty()) continue;
         BucketPair &bp = buckets_for_uid(ctx, s->uid);
         if (bp.ul.rate_bps() > 0) {
-            int64_t ul_wait = bp.ul.nanos_until_available(now_ns, s->tx_queue.front().data.size());
+            size_t min_wire = s->tx_queue.front().data.size() + udp_header_bytes(s->is_ipv6);
+            int64_t ul_wait = bp.ul.nanos_until_available(now_ns, min_wire);
             if (ul_wait < wait_ns) wait_ns = ul_wait;
         }
     }
@@ -1322,15 +1464,12 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
 
     struct epoll_event events[MAX_EPOLL_EVENTS];
     while (!ctx->stop_requested.load(std::memory_order_acquire)) {
-        now_ns = monotonic_ns();
-        int timeout_ms = compute_epoll_timeout_ms(ctx, now_ns, next_tcp_tmr_ns);
+        int timeout_ms = compute_epoll_timeout_ms(ctx, next_tcp_tmr_ns);
         int nfds = epoll_wait(ctx->epoll_fd, events, MAX_EPOLL_EVENTS, timeout_ms);
         if (nfds < 0) {
             if (errno == EINTR) continue;
             break;
         }
-
-        now_ns = monotonic_ns();
 
         for (int i = 0; i < nfds; ++i) {
             auto *tag = static_cast<EpollTag *>(events[i].data.ptr);
@@ -1341,7 +1480,7 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
                 case EpollTag::Kind::WAKE: {
                     uint64_t val = 0;
                     while (read(ctx->wake_fd, &val, sizeof(val)) > 0) {}
-                    apply_pending_config(ctx, now_ns);
+                    apply_pending_config(ctx, monotonic_ns());
                     break;
                 }
                 case EpollTag::Kind::TUN: {
@@ -1363,10 +1502,10 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
                         update_tcp_epoll(s);
                     }
                     if (!s->closed && (ev & EPOLLIN)) {
-                        drain_tcp_rx(s, now_ns);
+                        drain_tcp_rx(s);
                     }
                     if (!s->closed && (ev & EPOLLOUT)) {
-                        drain_tcp_tx(s, now_ns);
+                        drain_tcp_tx(s);
                     }
                     if (!s->closed && (ev & (EPOLLERR | EPOLLHUP))) {
                         close_tcp_session(s, true);
@@ -1377,7 +1516,7 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
                     auto *s = static_cast<UdpSession *>(tag->ptr);
                     if (!s || s->closed) break;
                     if (ev & EPOLLIN) {
-                        handle_udp_socket_readable(s, now_ns);
+                        handle_udp_socket_readable(s);
                     }
                     if (!s->closed && (ev & (EPOLLERR | EPOLLHUP))) {
                         close_udp_session(s);
@@ -1387,19 +1526,27 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
             }
         }
 
-        // Re-wake throttled TCP sessions whose TokenBucket refilled
+        // Re-wake throttled TCP sessions in round-robin order whose TokenBucket refilled
         std::vector<TcpSession *> active_tcp(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
-        for (TcpSession *s : active_tcp) {
-            if (s->closed || s->connecting) continue;
-            BucketPair &bp = buckets_for_uid(ctx, s->uid);
-            if (!s->rx_epoll_enabled && !s->remote_eof_received && s->pcb && tcp_sndbuf(s->pcb) > 0) {
-                if (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(now_ns, 1) == 0) {
-                    drain_tcp_rx(s, now_ns);
+        if (!active_tcp.empty()) {
+            size_t count = active_tcp.size();
+            size_t start_idx = ctx->tcp_rr_cursor % count;
+            ctx->tcp_rr_cursor = (start_idx + 1) % count;
+            for (size_t offset = 0; offset < count; ++offset) {
+                TcpSession *s = active_tcp[(start_idx + offset) % count];
+                if (s->closed || s->connecting) continue;
+                BucketPair &bp = buckets_for_uid(ctx, s->uid);
+                if (!s->rx_epoll_enabled && !s->remote_eof_received && s->pcb && tcp_sndbuf(s->pcb) > 0) {
+                    size_t min_wire = rx_min_wire_needed(s, bp.dl);
+                    if (bp.dl.rate_bps() == 0 || bp.dl.nanos_until_available(monotonic_ns(), min_wire) == 0) {
+                        drain_tcp_rx(s);
+                    }
                 }
-            }
-            if (!s->closed && !s->tx_epoll_enabled && !s->tx_queue.empty()) {
-                if (bp.ul.rate_bps() == 0 || bp.ul.nanos_until_available(now_ns, 1) == 0) {
-                    drain_tcp_tx(s, now_ns);
+                if (!s->closed && !s->tx_epoll_enabled && !s->tx_queue.empty()) {
+                    size_t min_wire = tx_min_wire_needed(s, bp.ul);
+                    if (bp.ul.rate_bps() == 0 || bp.ul.nanos_until_available(monotonic_ns(), min_wire) == 0) {
+                        drain_tcp_tx(s);
+                    }
                 }
             }
         }
@@ -1408,10 +1555,11 @@ Java_com_shehabgo_speedinternet_core_network_NativeVpnEngine_nativeRun(
         std::vector<UdpSession *> active_udp(ctx->udp_sessions.begin(), ctx->udp_sessions.end());
         for (UdpSession *s : active_udp) {
             if (!s->closed && !s->tx_queue.empty()) {
-                drain_udp_tx(s, now_ns);
+                drain_udp_tx(s);
             }
         }
 
+        now_ns = monotonic_ns();
         if (now_ns >= next_tcp_tmr_ns) {
             tcp_tmr();
             next_tcp_tmr_ns = now_ns + TCP_TIMER_INTERVAL_NS;

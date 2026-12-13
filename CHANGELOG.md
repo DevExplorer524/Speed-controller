@@ -5,6 +5,17 @@ This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ---
 
+## [1.2.0] - 2026-12-13
+
+### Fixed (Precision Bandwidth Shaping Accuracy)
+- **Eliminated `TokenBucket::refill()` Clock-Rewind Double-Minting Bug (`vpn_engine.cpp` & `TokenBucketLimiter.kt`):** Added a strict monotonic guard (`if (now_ns <= last_refill_ns_) return;`) and replaced stale loop-cached timestamps with fresh `monotonic_ns()` reads across all TCP/UDP event handlers and re-wake loops. Eliminates multi-connection speed overshoot (e.g., `300 Kbps` spiking to `370–400 Kbps` and `150 Kbps` upload spiking to `449 Kbps` under parallel streams).
+- **Strict Wire-Rate Accounting (IP+TCP / IP+UDP Headers):** Accounts for actual IPv4/IPv6 + TCP/UDP framing headers so real-world speed tests (`fast.com`) stay strictly at or just below the configured ceiling (e.g., `290 Kbps` at a `300 Kbps` limit, `3.8 Mbps` at `4 Mbps`) while matching mobile carrier data billing.
+- **Adaptive Pacing Quantum & Tight Burst Capacity:** Replaced 1-byte wakeup spin-looping with an adaptive `512–1500 B` (~25 ms cadence at low speeds) pacing threshold and tightened burst capacity from `100 ms` (`4096 B` floor) to `40 ms` (`1500 B` floor) with bounded startup tokens (`<= 1500 B`).
+- **Round-Robin Multi-Flow Fairness:** Added a rotating `tcp_rr_cursor` and per-turn byte quantum across parallel TCP sessions to smooth out sawtooth delivery and keep loaded latency flat.
+- **Regression Test:** Added `TokenBucketLimiterTest.outOfOrderClockNeverRewindsOrDoubleMintsTokens()`.
+
+---
+
 ## [1.1.0] - 2026-12-13
 
 ### Changed (Closed Testing UX Overhaul)

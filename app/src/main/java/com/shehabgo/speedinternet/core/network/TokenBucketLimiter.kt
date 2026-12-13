@@ -62,9 +62,10 @@ class TokenBucketLimiter(
 
     private fun refill() {
         val now = nanoClock()
-        val elapsedNs = (now - lastRefillNs).coerceAtLeast(0L)
+        if (now <= lastRefillNs) return
+        val elapsedNs = now - lastRefillNs
         lastRefillNs = now
-        if (rateBps <= 0L || elapsedNs == 0L) return
+        if (rateBps <= 0L) return
 
         val added = (elapsedNs.toDouble() / 1_000_000_000.0) * rateBps.toDouble()
         availableTokens = (availableTokens + added).coerceAtMost(capacityBytes)

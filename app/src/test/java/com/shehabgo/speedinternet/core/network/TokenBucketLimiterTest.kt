@@ -63,4 +63,38 @@ class TokenBucketLimiterTest {
         limiter.updateRate(200_000L)
         assertEquals(40_000, limiter.tryConsume(100_000))
     }
+
+    @Test
+    fun outOfOrderClockNeverRewindsOrDoubleMintsTokens() {
+        var fakeNowNs = 1_000_000_000L
+        val rate = 37_500L // 300 Kbps
+        val limiter = TokenBucketLimiter(
+            rateBytesPerSec = rate,
+            burstFactorMs = 100L,
+            nanoClock = { fakeNowNs },
+        )
+
+        // Drain initial burst completely
+        limiter.tryConsume(100_000)
+        assertEquals(0, limiter.tryConsume(1))
+
+        // Simulate 100ms elapsed with repeated stale/out-of-order clock reads interleaved
+        var totalGranted = 0L
+        for (i in 1..100) {
+            val baseT = 1_000_000_000L + (i - 1) * 1_000_000L
+            val freshT = 1_000_000_000L + i * 1_000_000L
+            fakeNowNs = freshT
+            totalGranted += limiter.tryConsume(10_000)
+            // Interleave stale timestamps (simulating parallel sockets passing loop-start T0)
+            fakeNowNs = baseT
+            totalGranted += limiter.tryConsume(10_000)
+            limiter.nanosUntilAvailable(1)
+        }
+
+        // In 100ms at 37_500 B/s, maximum legal tokens = 3_750 B (never double-minted!)
+        assertTrue(
+            "Expected <= 3750 B in 100ms, got $totalGranted B",
+            totalGranted in 3_700L..3_750L,
+        )
+    }
 }
