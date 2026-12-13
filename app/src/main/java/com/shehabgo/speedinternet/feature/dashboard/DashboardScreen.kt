@@ -740,65 +740,6 @@ private fun DashboardIdlePreview() {
     }
 }
 
-@Composable
-private fun DailyWifiUsageCard(
-    hasUsageAccess: Boolean,
-    usedBytes: Long,
-    limitBytes: Long,
-    onRequestUsageAccess: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = scheme.surfaceVariant.copy(alpha = 0.5f)),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(SpacingTokens.Spacing400),
-            verticalArrangement = Arrangement.spacedBy(SpacingTokens.Spacing200),
-        ) {
-            Text(
-                text = stringResource(R.string.daily_usage_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onSurface,
-            )
-
-            if (!hasUsageAccess) {
-                Text(
-                    text = stringResource(R.string.daily_usage_permission_rationale),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = onRequestUsageAccess,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.daily_usage_grant_permission))
-                }
-            } else {
-                val usedFormatted = Formatter.formatShortFileSize(context, usedBytes)
-                val progress = (usedBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
-                Text(
-                    text = stringResource(R.string.daily_usage_used_of_limit, usedFormatted),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Medium,
-                    color = scheme.onSurface,
-                )
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp),
-                )
-            }
-        }
-    }
-}
-
 @Preview(showBackground = true, locale = "ar", fontScale = 2.0f)
 @Composable
 private fun DashboardRtlLargeFontPreview() {
