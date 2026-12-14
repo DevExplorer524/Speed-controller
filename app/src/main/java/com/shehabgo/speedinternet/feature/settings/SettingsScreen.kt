@@ -41,7 +41,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -350,9 +353,9 @@ fun SettingsScreen(
                 val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
                 PocketSectionHeader(title = stringResource(R.string.settings_keep_running_header))
-                SettingsCard {
-                    SettingsRow(
-                        icon = { Icon(painter = painterResource(R.drawable.ic_power), contentDescription = null) },
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_power,
                         title = stringResource(R.string.settings_auto_start_title),
                         caption = stringResource(R.string.settings_auto_start_desc),
                         showDivider = true,
@@ -379,8 +382,8 @@ fun SettingsScreen(
                             )
                         },
                     )
-                    SettingsRow(
-                        icon = { Icon(painter = painterResource(R.drawable.ic_shield), contentDescription = null) },
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_shield,
                         title = stringResource(R.string.settings_always_on_vpn_title),
                         caption = stringResource(R.string.settings_always_on_vpn_desc),
                         showDivider = true,
@@ -394,8 +397,8 @@ fun SettingsScreen(
                             Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null)
                         },
                     )
-                    SettingsRow(
-                        icon = { Icon(painter = painterResource(R.drawable.ic_bolt), contentDescription = null) },
+                    SettingsHairlineRow(
+                        iconRes = R.drawable.ic_bolt,
                         title = stringResource(R.string.settings_battery_opt_title),
                         caption = stringResource(R.string.settings_battery_opt_desc),
                         showDivider = false,
