@@ -78,13 +78,9 @@ import com.shehabgo.speedinternet.core.model.VpnConnectionState
 import com.shehabgo.speedinternet.core.model.VpnErrorType
 import com.shehabgo.speedinternet.core.network.SpeedControlVpnService
 import com.shehabgo.speedinternet.core.network.VpnStateHolder
-import com.shehabgo.speedinternet.feature.apps.AppsRoute
-import com.shehabgo.speedinternet.feature.apps.AppsViewModel
 import com.shehabgo.speedinternet.feature.dashboard.DashboardRoute
 import com.shehabgo.speedinternet.feature.dashboard.DashboardViewModel
 import com.shehabgo.speedinternet.feature.onboarding.OnboardingScreen
-import com.shehabgo.speedinternet.feature.profiles.ProfilesRoute
-import com.shehabgo.speedinternet.feature.profiles.ProfilesViewModel
 import com.shehabgo.speedinternet.feature.settings.SettingsRoute
 import com.shehabgo.speedinternet.feature.settings.SettingsViewModel
 import com.shehabgo.speedinternet.ui.components.ConcentricPowerOrb
@@ -98,8 +94,6 @@ enum class AppDestination(
     @param:DrawableRes val iconRes: Int,
 ) {
     DASHBOARD("dashboard", R.string.nav_dashboard, R.drawable.ic_speed),
-    APPS("apps", R.string.nav_apps, R.drawable.ic_apps),
-    PROFILES("profiles", R.string.nav_profiles, R.drawable.ic_tune),
     SETTINGS("settings", R.string.nav_settings, R.drawable.ic_settings),
 }
 
@@ -252,31 +246,6 @@ fun SpeedAppScaffold(
                         }
                     },
                     snackbarHostState = snackbarHostState,
-                    contentPadding = innerPadding,
-                )
-            }
-
-            composable(AppDestination.APPS.route) {
-                val vm: AppsViewModel = viewModel(
-                    factory = AppsViewModel.Factory(
-                        appsRepository = installedAppsRepository,
-                        preferencesRepository = preferencesRepository,
-                    ),
-                )
-                AppsRoute(
-                    viewModel = vm,
-                    appsRepository = installedAppsRepository,
-                    snackbarHostState = snackbarHostState,
-                    contentPadding = innerPadding,
-                )
-            }
-
-            composable(AppDestination.PROFILES.route) {
-                val vm: ProfilesViewModel = viewModel(
-                    factory = ProfilesViewModel.Factory(preferencesRepository),
-                )
-                ProfilesRoute(
-                    viewModel = vm,
                     contentPadding = innerPadding,
                 )
             }
