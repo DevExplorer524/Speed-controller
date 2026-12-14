@@ -84,6 +84,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     private var isDailyLimitBlocked: Boolean = false
 
     @Volatile
+    private var isDailyLimitBlocked: Boolean = false
+
+    @Volatile
     private var currentStructuralKey: StructuralBuilderKey? = null
 
     @Volatile

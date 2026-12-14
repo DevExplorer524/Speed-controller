@@ -335,9 +335,6 @@ class SpeedPreferencesRepository(private val context: Context) {
                 appLanguage = AppLanguage.fromCode(prefs[Keys.APP_LANGUAGE]),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),
                 dailyWifiLimitMb = (prefs[Keys.DAILY_WIFI_LIMIT_MB] ?: defaults.dailyWifiLimitMb).coerceAtLeast(1L),
-                dailyLimitAction = com.shehabgo.speedinternet.core.model.DailyLimitAction.fromKey(
-                    prefs[Keys.DAILY_LIMIT_ACTION],
-                ),
                 dailyLimitAction = com.shehabgo.speedinternet.core.model.DailyLimitAction.fromKey(prefs[Keys.DAILY_LIMIT_ACTION]),
                 autoStartOnBoot = prefs[Keys.AUTO_START_ON_BOOT] ?: defaults.autoStartOnBoot,
                 wasVpnRunning = prefs[Keys.WAS_VPN_RUNNING] ?: defaults.wasVpnRunning,
