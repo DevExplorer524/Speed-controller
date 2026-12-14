@@ -34,8 +34,15 @@ object VpnStateHolder {
     private val _isDailyLimitThrottled = MutableStateFlow(false)
     val isDailyLimitThrottled: StateFlow<Boolean> = _isDailyLimitThrottled.asStateFlow()
 
+    private val _isDailyLimitBlocked = MutableStateFlow(false)
+    val isDailyLimitBlocked: StateFlow<Boolean> = _isDailyLimitBlocked.asStateFlow()
+
     fun updateDailyLimitThrottled(throttled: Boolean) {
         _isDailyLimitThrottled.value = throttled
+    }
+
+    fun updateDailyLimitBlocked(blocked: Boolean) {
+        _isDailyLimitBlocked.value = blocked
     }
 
     @Volatile

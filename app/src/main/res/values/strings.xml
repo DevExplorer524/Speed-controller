@@ -353,6 +353,10 @@
     <string name="daily_usage_used_of_limit">%1$s / 1 GB</string>
     <string name="daily_usage_used_of_limit_mb">%1$d MB / %2$d MB</string>
     <string name="daily_usage_throttled_status">Throttled · 900 Kbps (Daily Limit)</string>
+    <string name="daily_usage_blocked_status">Blocked (Daily Limit)</string>
+    <string name="daily_usage_action_slow_down">Slow down</string>
+    <string name="daily_usage_action_block">Block Wi-Fi</string>
+    <string name="notif_title_daily_blocked">Blocked (Daily Limit)</string>
     <string name="daily_usage_edit_limit">Edit Limit</string>
     <string name="daily_usage_edit_limit_title">Daily Wi-Fi Limit</string>
     <string name="daily_usage_limit_mb_label">Limit (MB)</string>
