@@ -234,17 +234,7 @@ fun SpeedAppScaffold(
                 DashboardRoute(
                     viewModel = vm,
                     onToggleVpn = ::handleToggleVpn,
-                    onNavigateToProfiles = {
-                        if (currentRoute != AppDestination.PROFILES.route) {
-                            navController.navigate(AppDestination.PROFILES.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    },
+                    onNavigateToProfiles = {},
                     snackbarHostState = snackbarHostState,
                     contentPadding = innerPadding,
                 )
@@ -337,27 +327,7 @@ private fun SpeedGaugeBottomNavBar(
                         modifier = Modifier.weight(1f),
                     )
 
-                    SpeedGaugeNavItem(
-                        destination = AppDestination.APPS,
-                        isSelected = currentRoute == AppDestination.APPS.route,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onNavigate(AppDestination.APPS.route)
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-
                     Spacer(modifier = Modifier.width(84.dp))
-
-                    SpeedGaugeNavItem(
-                        destination = AppDestination.PROFILES,
-                        isSelected = currentRoute == AppDestination.PROFILES.route,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onNavigate(AppDestination.PROFILES.route)
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
 
                     SpeedGaugeNavItem(
                         destination = AppDestination.SETTINGS,
