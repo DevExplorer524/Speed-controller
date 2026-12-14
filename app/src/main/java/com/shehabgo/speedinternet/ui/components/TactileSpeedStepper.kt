@@ -425,54 +425,6 @@ fun TactileSpeedStepper(
                     }
                 }
             }
-
-            // 1-Tap Quick Mode Pills (Saver 1M · Balanced 4M · Open ∞)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val quickOptions = listOf(
-                    Triple(stringResource(R.string.quick_preset_save), 1f, 0.5f),
-                    Triple(stringResource(R.string.quick_preset_balanced), 4f, 2f),
-                    Triple(stringResource(R.string.quick_preset_open), 0f, 0f),
-                )
-                quickOptions.forEach { (pillLabel, dl, ul) ->
-                    val isMatched = if (dl <= 0f) {
-                        currentDlMbps <= 0f
-                    } else {
-                        currentDlMbps > 0f && abs(currentDlMbps - dl) < 0.05f
-                    }
-                    Surface(
-                        onClick = {
-                            if (enabled) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSpeedChange(dl, ul)
-                            }
-                        },
-                        enabled = enabled,
-                        shape = CircleShape,
-                        color = if (isMatched) scheme.primary else scheme.background,
-                        border = if (isMatched) null else BorderStroke(1.dp, scheme.outlineVariant),
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize(),
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                        ) {
-                            Text(
-                                text = pillLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isMatched) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isMatched) scheme.onPrimary else scheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

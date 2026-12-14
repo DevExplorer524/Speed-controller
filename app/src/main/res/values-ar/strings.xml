@@ -332,9 +332,6 @@
     <string name="action_start_now">تشغيل الآن</string>
     <string name="action_custom_short">تخصيص</string>
     <string name="gauge_tap_to_start">اضغط للتشغيل</string>
-    <string name="quick_preset_save">1M توفير</string>
-    <string name="quick_preset_balanced">4M متوازن</string>
-    <string name="quick_preset_open">∞ مفتوح</string>
     <string name="dashboard_managed_by_wifi">تلقائي: سرعة Wi-Fi</string>
     <string name="dashboard_managed_by_cellular">تلقائي: بيانات الجوال</string>
     <string name="apps_advanced_filters_title">خيارات التصفية المتقدمة</string>

@@ -332,9 +332,6 @@
     <string name="action_start_now">Start Now</string>
     <string name="action_custom_short">Custom</string>
     <string name="gauge_tap_to_start">Tap to Start</string>
-    <string name="quick_preset_save">1M Saver</string>
-    <string name="quick_preset_balanced">4M Balanced</string>
-    <string name="quick_preset_open">∞ Open</string>
     <string name="dashboard_managed_by_wifi">Auto: Wi-Fi Speed</string>
     <string name="dashboard_managed_by_cellular">Auto: Mobile Speed</string>
     <string name="apps_advanced_filters_title">Advanced Filtering</string>
