@@ -53,6 +53,8 @@ class SpeedPreferencesRepository(private val context: Context) {
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DAILY_WIFI_LIMIT_MB = longPreferencesKey("daily_wifi_limit_mb")
+        val AUTO_START_ON_BOOT = booleanPreferencesKey("auto_start_on_boot")
+        val WAS_VPN_RUNNING = booleanPreferencesKey("was_vpn_running")
     }
 
     val preferencesFlow: Flow<AppPreferences> = context.speedPrefsDataStore.data
@@ -243,6 +245,18 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setAutoStartOnBoot(enabled: Boolean) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.AUTO_START_ON_BOOT] = enabled
+        }
+    }
+
+    suspend fun setWasVpnRunning(running: Boolean) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.WAS_VPN_RUNNING] = running
+        }
+    }
+
     internal companion object {
         fun mapPreferences(prefs: Preferences): AppPreferences {
             val defaults = AppPreferences()
@@ -314,6 +328,8 @@ class SpeedPreferencesRepository(private val context: Context) {
                 appLanguage = AppLanguage.fromCode(prefs[Keys.APP_LANGUAGE]),
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),
                 dailyWifiLimitMb = (prefs[Keys.DAILY_WIFI_LIMIT_MB] ?: defaults.dailyWifiLimitMb).coerceAtLeast(1L),
+                autoStartOnBoot = prefs[Keys.AUTO_START_ON_BOOT] ?: defaults.autoStartOnBoot,
+                wasVpnRunning = prefs[Keys.WAS_VPN_RUNNING] ?: defaults.wasVpnRunning,
             )
         }
 

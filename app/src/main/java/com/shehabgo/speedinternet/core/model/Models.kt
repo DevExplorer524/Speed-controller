@@ -285,4 +285,6 @@ data class AppPreferences(
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dailyWifiLimitMb: Long = 1024L,
+    val autoStartOnBoot: Boolean = true,
+    val wasVpnRunning: Boolean = false,
 )

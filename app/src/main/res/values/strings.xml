@@ -364,4 +364,11 @@
     <string name="notif_title_daily_throttled">Throttled (Daily Limit) · 900 Kbps</string>
     <string name="daily_usage_permission_rationale">Allow Usage Access to view your daily Wi-Fi data usage since midnight.</string>
     <string name="daily_usage_grant_permission">Grant Usage Access</string>
+    <string name="settings_keep_running_header">Background &amp; Auto-Start</string>
+    <string name="settings_auto_start_title">Start automatically</string>
+    <string name="settings_auto_start_desc">Restart the VPN after device reboot if it was running before.</string>
+    <string name="settings_always_on_vpn_title">Always-on VPN</string>
+    <string name="settings_always_on_vpn_desc">Newer Android versions may block auto-start on boot. Enable Always-on VPN in system settings for reliable restart.</string>
+    <string name="settings_battery_opt_title">Exempt from battery optimization</string>
+    <string name="settings_battery_opt_desc">Prevents Android from killing the VPN service in the background.</string>
 </resources>

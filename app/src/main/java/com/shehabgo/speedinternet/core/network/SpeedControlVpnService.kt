@@ -111,7 +111,10 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         }
         when (intent?.action) {
             ACTION_STOP -> {
-                serviceScope.launch { stopVpnSession(errorType = null) }
+                serviceScope.launch {
+                    (application as? SpeedInternetApplication)?.preferencesRepository?.setWasVpnRunning(false)
+                    stopVpnSession(errorType = null)
+                }
                 return START_NOT_STICKY
             }
 
@@ -121,6 +124,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             }
 
             ACTION_START, null -> {
+                serviceScope.launch {
+                    (application as? SpeedInternetApplication)?.preferencesRepository?.setWasVpnRunning(true)
+                }
                 startOrRestartSession()
                 return START_STICKY
             }

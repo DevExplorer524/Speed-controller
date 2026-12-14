@@ -364,4 +364,11 @@
     <string name="notif_title_daily_throttled">مقيّد (الحد اليومي) · 900 Kbps</string>
     <string name="daily_usage_permission_rationale">اسمح بصلاحية الوصول إلى الاستخدام لعرض استهلاك الواي فاي اليومي منذ منتصف الليل.</string>
     <string name="daily_usage_grant_permission">منح صلاحية الوصول</string>
+    <string name="settings_keep_running_header">التشغيل في الخلفية والتشغيل التلقائي</string>
+    <string name="settings_auto_start_title">التشغيل تلقائياً</string>
+    <string name="settings_auto_start_desc">إعادة تشغيل VPN بعد إعادة تشغيل الجهاز إذا كان يعمل من قبل.</string>
+    <string name="settings_always_on_vpn_title">VPN الدائم (Always-on VPN)</string>
+    <string name="settings_always_on_vpn_desc">قد تمنع إصدارات أندرويد الحديثة التشغيل التلقائي عند الإقلاع. فعّل Always-on VPN من إعدادات النظام لضمان الاستمرارية.</string>
+    <string name="settings_battery_opt_title">استثناء من تحسين البطارية</string>
+    <string name="settings_battery_opt_desc">يمنع أندرويد من إيقاف خدمة VPN في الخلفية.</string>
 </resources>

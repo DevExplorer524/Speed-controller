@@ -341,6 +341,79 @@ fun SettingsScreen(
                     }
                 }
 
+                // Group 3: Keep Running & Auto-Start
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val app = context.applicationContext as? com.shehabgo.speedinternet.SpeedInternetApplication
+                val appPrefs by (app?.preferencesRepository?.preferencesFlow
+                    ?: kotlinx.coroutines.flow.flowOf(com.shehabgo.speedinternet.core.model.AppPreferences()))
+                    .collectAsStateWithLifecycle(initialValue = com.shehabgo.speedinternet.core.model.AppPreferences())
+                val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+
+                PocketSectionHeader(title = stringResource(R.string.settings_keep_running_header))
+                SettingsCard {
+                    SettingsRow(
+                        icon = { Icon(painter = painterResource(R.drawable.ic_power), contentDescription = null) },
+                        title = stringResource(R.string.settings_auto_start_title),
+                        caption = stringResource(R.string.settings_auto_start_desc),
+                        showDivider = true,
+                        onClick = {
+                            coroutineScope.launch {
+                                app?.preferencesRepository?.setAutoStartOnBoot(!appPrefs.autoStartOnBoot)
+                            }
+                        },
+                        modifier = Modifier.semantics {
+                            role = Role.Switch
+                            toggleableState = ToggleableState(appPrefs.autoStartOnBoot)
+                        },
+                        trailing = {
+                            Switch(
+                                checked = appPrefs.autoStartOnBoot,
+                                onCheckedChange = null,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = scheme.onPrimary,
+                                    checkedTrackColor = scheme.primary,
+                                    uncheckedThumbColor = scheme.onSurfaceVariant,
+                                    uncheckedTrackColor = scheme.surfaceContainer,
+                                    uncheckedBorderColor = scheme.outline,
+                                ),
+                            )
+                        },
+                    )
+                    SettingsRow(
+                        icon = { Icon(painter = painterResource(R.drawable.ic_shield), contentDescription = null) },
+                        title = stringResource(R.string.settings_always_on_vpn_title),
+                        caption = stringResource(R.string.settings_always_on_vpn_desc),
+                        showDivider = true,
+                        onClick = {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_VPN_SETTINGS).apply {
+                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            runCatching { context.startActivity(intent) }
+                        },
+                        trailing = {
+                            Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                        },
+                    )
+                    SettingsRow(
+                        icon = { Icon(painter = painterResource(R.drawable.ic_bolt), contentDescription = null) },
+                        title = stringResource(R.string.settings_battery_opt_title),
+                        caption = stringResource(R.string.settings_battery_opt_desc),
+                        showDivider = false,
+                        onClick = {
+                            val intent = android.content.Intent(
+                                android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                android.net.Uri.parse("package:${context.packageName}"),
+                            ).apply {
+                                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            runCatching { context.startActivity(intent) }
+                        },
+                        trailing = {
+                            Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+                        },
+                    )
+                }
+
                 // Group 3: Advanced, Privacy & Reset Hairline Rows
                 PocketSectionHeader(title = stringResource(R.string.settings_about_header))
 
