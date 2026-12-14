@@ -357,10 +357,6 @@
     <string name="daily_usage_action_slow_down">Slow down</string>
     <string name="daily_usage_action_block">Block Wi-Fi</string>
     <string name="notif_title_daily_blocked">Blocked (Daily Limit)</string>
-    <string name="daily_usage_blocked_status">Blocked (Daily Limit)</string>
-    <string name="daily_usage_action_slow_down">Slow down</string>
-    <string name="daily_usage_action_block">Block Wi-Fi</string>
-    <string name="notif_title_daily_blocked">Blocked (Daily Limit)</string>
     <string name="daily_usage_edit_limit">Edit Limit</string>
     <string name="daily_usage_edit_limit_title">Daily Wi-Fi Limit</string>
     <string name="daily_usage_limit_mb_label">Limit (MB)</string>

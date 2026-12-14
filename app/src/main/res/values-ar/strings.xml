@@ -357,10 +357,6 @@
     <string name="daily_usage_action_slow_down">تبطيء</string>
     <string name="daily_usage_action_block">حظر الواي فاي</string>
     <string name="notif_title_daily_blocked">محظور (الحد اليومي)</string>
-    <string name="daily_usage_blocked_status">محظور (الحد اليومي)</string>
-    <string name="daily_usage_action_slow_down">تبطيء</string>
-    <string name="daily_usage_action_block">حظر الواي فاي</string>
-    <string name="notif_title_daily_blocked">محظور (الحد اليومي)</string>
     <string name="daily_usage_edit_limit">تعديل الحد</string>
     <string name="daily_usage_edit_limit_title">الحد اليومي للواي فاي</string>
     <string name="daily_usage_limit_mb_label">الحد (MB)</string>
