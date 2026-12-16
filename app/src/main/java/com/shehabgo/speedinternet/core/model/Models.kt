@@ -265,17 +265,6 @@ data class NetworkProfileRules(
     ),
 )
 
-enum class DailyLimitAction(val key: String) {
-    SLOW_DOWN("slow_down"),
-    BLOCK_WIFI("block_wifi"),
-    ;
-
-    companion object {
-        fun fromKey(key: String?): DailyLimitAction =
-            entries.firstOrNull { it.key == key } ?: SLOW_DOWN
-    }
-}
-
 @Immutable
 data class AppPreferences(
     val hasCompletedOnboarding: Boolean = false,
@@ -296,9 +285,6 @@ data class AppPreferences(
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dailyWifiLimitMb: Long = 1024L,
-    val dailyLimitAction: DailyLimitAction = DailyLimitAction.SLOW_DOWN,
-    val dailyBaselineBytes: Long = 0L,
-    val dailyBaselineDate: String = "",
     val autoStartOnBoot: Boolean = true,
     val wasVpnRunning: Boolean = false,
 )

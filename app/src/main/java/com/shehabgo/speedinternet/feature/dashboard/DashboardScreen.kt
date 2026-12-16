@@ -348,31 +348,16 @@ fun DashboardScreen(
                     ?: kotlinx.coroutines.flow.flowOf(com.shehabgo.speedinternet.core.model.AppPreferences()))
                     .collectAsStateWithLifecycle(initialValue = com.shehabgo.speedinternet.core.model.AppPreferences())
                 val isThrottled by VpnStateHolder.isDailyLimitThrottled.collectAsStateWithLifecycle()
-                val isBlocked by VpnStateHolder.isDailyLimitBlocked.collectAsStateWithLifecycle()
                 val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
-
-                val adjustedUsedBytes = DailyDataUsageRepository.adjustedTodayWifiUsedBytes(
-                    systemWifiBytesToday = dailyWifiUsedBytes,
-                    baselineBytes = prefs.dailyBaselineBytes,
-                    baselineDate = prefs.dailyBaselineDate,
-                    todayDate = DailyDataUsageRepository.localDateString(),
-                )
 
                 DailyWifiUsageCard(
                     hasUsageAccess = hasUsageAccess,
-                    usedBytes = adjustedUsedBytes,
+                    usedBytes = dailyWifiUsedBytes,
                     limitMb = prefs.dailyWifiLimitMb,
-                    dailyLimitAction = prefs.dailyLimitAction,
                     isThrottled = isThrottled,
-                    isBlocked = isBlocked,
                     onSaveLimitMb = { newLimitMb ->
                         coroutineScope.launch {
                             app?.preferencesRepository?.setDailyWifiLimitMb(newLimitMb)
-                        }
-                    },
-                    onSelectLimitAction = { newAction ->
-                        coroutineScope.launch {
-                            app?.preferencesRepository?.setDailyLimitAction(newAction)
                         }
                     },
                     onRequestUsageAccess = {
@@ -823,11 +808,8 @@ private fun DailyWifiUsageCard(
     hasUsageAccess: Boolean,
     usedBytes: Long,
     limitMb: Long,
-    dailyLimitAction: com.shehabgo.speedinternet.core.model.DailyLimitAction,
     isThrottled: Boolean,
-    isBlocked: Boolean,
     onSaveLimitMb: (Long) -> Unit,
-    onSelectLimitAction: (com.shehabgo.speedinternet.core.model.DailyLimitAction) -> Unit,
     onRequestUsageAccess: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -855,43 +837,15 @@ private fun DailyWifiUsageCard(
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onSurface,
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TextButton(onClick = {
-                        val next = if (dailyLimitAction == com.shehabgo.speedinternet.core.model.DailyLimitAction.SLOW_DOWN) {
-                            com.shehabgo.speedinternet.core.model.DailyLimitAction.BLOCK_WIFI
-                        } else {
-                            com.shehabgo.speedinternet.core.model.DailyLimitAction.SLOW_DOWN
-                        }
-                        onSelectLimitAction(next)
-                    }) {
-                        Text(
-                            text = if (dailyLimitAction == com.shehabgo.speedinternet.core.model.DailyLimitAction.BLOCK_WIFI) {
-                                stringResource(R.string.daily_usage_action_block)
-                            } else {
-                                stringResource(R.string.daily_usage_action_slow_down)
-                            },
-                        )
-                    }
-                    TextButton(onClick = {
-                        limitInput = limitMb.toString()
-                        showEditDialog = true
-                    }) {
-                        Text(text = stringResource(R.string.daily_usage_edit_limit))
-                    }
+                TextButton(onClick = {
+                    limitInput = limitMb.toString()
+                    showEditDialog = true
+                }) {
+                    Text(text = stringResource(R.string.daily_usage_edit_limit))
                 }
             }
 
-            if (isBlocked) {
-                Text(
-                    text = stringResource(R.string.daily_usage_blocked_status),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.error,
-                )
-            } else if (isThrottled) {
+            if (isThrottled) {
                 Text(
                     text = stringResource(R.string.daily_usage_throttled_status),
                     style = MaterialTheme.typography.labelMedium,
