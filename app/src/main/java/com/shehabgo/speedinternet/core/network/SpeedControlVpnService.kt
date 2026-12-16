@@ -81,6 +81,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
     private var isDailyLimitThrottled: Boolean = false
 
     @Volatile
+    private var isDailyLimitBlocked: Boolean = false
+
+    @Volatile
     private var currentStructuralKey: StructuralBuilderKey? = null
 
     @Volatile
@@ -149,7 +152,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         observerJob?.cancel()
         dailyUsageJob?.cancel()
         isDailyLimitThrottled = false
+        isDailyLimitBlocked = false
         VpnStateHolder.updateDailyLimitThrottled(false)
+        VpnStateHolder.updateDailyLimitBlocked(false)
         statsJob?.cancel()
         // Non-blocking teardown on main thread; NativeVpnEngine.destroy() defers nativeDestroy
         // to the engine thread's finally block if nativeRun is still exiting.
@@ -299,7 +304,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         observerJob?.cancel()
         dailyUsageJob?.cancel()
         isDailyLimitThrottled = false
+        isDailyLimitBlocked = false
         VpnStateHolder.updateDailyLimitThrottled(false)
+        VpnStateHolder.updateDailyLimitBlocked(false)
         dailyUsageJob?.cancel()
         dailyUsageJob = serviceScope.launch(Dispatchers.IO) {
             while (isActive && !isStopping) {
@@ -311,9 +318,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     todayWifiUsedBytes = usedBytes,
                     dailyLimitMb = prefs.dailyWifiLimitMb,
                 )
-                if (shouldThrottle != isDailyLimitThrottled) {
+                val shouldBlock = DailyDataUsagePolicy.shouldBlockWifi(
+                    transport = transport,
+                    todayWifiUsedBytes = usedBytes,
+                    dailyLimitMb = prefs.dailyWifiLimitMb,
+                    action = prefs.dailyLimitAction,
+                )
+                if (shouldThrottle != isDailyLimitThrottled || shouldBlock != isDailyLimitBlocked) {
                     isDailyLimitThrottled = shouldThrottle
+                    isDailyLimitBlocked = shouldBlock
                     VpnStateHolder.updateDailyLimitThrottled(shouldThrottle)
+                    VpnStateHolder.updateDailyLimitBlocked(shouldBlock)
                     sessionMutex.withLock {
                         if (!isStopping && nativeEngine != null) {
                             val effective = resolveEffectiveLimit(prefs, transport)
@@ -625,10 +640,12 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             }
         }
         return if (isDailyLimitThrottled && transport == NetworkTransport.WIFI) {
-            SpeedLimitConfig(
-                downloadBytesPerSec = DailyDataUsagePolicy.THROTTLE_900_KBPS_BYTES_PER_SEC,
-                uploadBytesPerSec = DailyDataUsagePolicy.THROTTLE_900_KBPS_BYTES_PER_SEC,
-                presetId = DailyDataUsagePolicy.PRESET_DAILY_LIMIT_THROTTLE_ID,
+            DailyDataUsagePolicy.resolveLimitWithDailyCap(
+                normalLimit = normalLimit,
+                transport = transport,
+                todayWifiUsedBytes = Long.MAX_VALUE,
+                dailyLimitMb = prefs.dailyWifiLimitMb,
+                action = prefs.dailyLimitAction,
             )
         } else {
             normalLimit
@@ -695,7 +712,9 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         observerJob?.cancel()
         dailyUsageJob?.cancel()
         isDailyLimitThrottled = false
+        isDailyLimitBlocked = false
         VpnStateHolder.updateDailyLimitThrottled(false)
+        VpnStateHolder.updateDailyLimitBlocked(false)
         statsJob?.cancel()
         stopEngineOnly()
 
@@ -823,6 +842,7 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
         val toggleActionIcon = if (isCurrentlyUnlimited) R.drawable.ic_tune else R.drawable.ic_speed
 
         val title = when {
+            isDailyLimitBlocked -> localized.getString(R.string.notif_title_daily_blocked)
             isDailyLimitThrottled -> localized.getString(R.string.notif_title_daily_throttled)
             isCurrentlyUnlimited -> localized.getString(R.string.notif_title_unlimited_temp)
             else -> localized.getString(R.string.notif_title_active_limit, dlText)
