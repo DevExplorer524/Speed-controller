@@ -351,9 +351,16 @@ fun DashboardScreen(
                 val isBlocked by VpnStateHolder.isDailyLimitBlocked.collectAsStateWithLifecycle()
                 val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
+                val adjustedUsedBytes = DailyDataUsageRepository.adjustedTodayWifiUsedBytes(
+                    systemWifiBytesToday = dailyWifiUsedBytes,
+                    baselineBytes = prefs.dailyBaselineBytes,
+                    baselineDate = prefs.dailyBaselineDate,
+                    todayDate = DailyDataUsageRepository.localDateString(),
+                )
+
                 DailyWifiUsageCard(
                     hasUsageAccess = hasUsageAccess,
-                    usedBytes = dailyWifiUsedBytes,
+                    usedBytes = adjustedUsedBytes,
                     limitMb = prefs.dailyWifiLimitMb,
                     dailyLimitAction = prefs.dailyLimitAction,
                     isThrottled = isThrottled,

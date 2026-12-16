@@ -54,6 +54,8 @@ class SpeedPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DAILY_WIFI_LIMIT_MB = longPreferencesKey("daily_wifi_limit_mb")
         val DAILY_LIMIT_ACTION = stringPreferencesKey("daily_limit_action")
+        val DAILY_BASELINE_BYTES = longPreferencesKey("daily_baseline_bytes")
+        val DAILY_BASELINE_DATE = stringPreferencesKey("daily_baseline_date")
         val AUTO_START_ON_BOOT = booleanPreferencesKey("auto_start_on_boot")
         val WAS_VPN_RUNNING = booleanPreferencesKey("was_vpn_running")
     }
@@ -252,6 +254,13 @@ class SpeedPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setDailyBaseline(bytes: Long, date: String) {
+        context.speedPrefsDataStore.edit { prefs ->
+            prefs[Keys.DAILY_BASELINE_BYTES] = bytes.coerceAtLeast(0L)
+            prefs[Keys.DAILY_BASELINE_DATE] = date
+        }
+    }
+
     suspend fun setAutoStartOnBoot(enabled: Boolean) {
         context.speedPrefsDataStore.edit { prefs ->
             prefs[Keys.AUTO_START_ON_BOOT] = enabled
@@ -336,6 +345,8 @@ class SpeedPreferencesRepository(private val context: Context) {
                 themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE]),
                 dailyWifiLimitMb = (prefs[Keys.DAILY_WIFI_LIMIT_MB] ?: defaults.dailyWifiLimitMb).coerceAtLeast(1L),
                 dailyLimitAction = com.shehabgo.speedinternet.core.model.DailyLimitAction.fromKey(prefs[Keys.DAILY_LIMIT_ACTION]),
+                dailyBaselineBytes = (prefs[Keys.DAILY_BASELINE_BYTES] ?: defaults.dailyBaselineBytes).coerceAtLeast(0L),
+                dailyBaselineDate = prefs[Keys.DAILY_BASELINE_DATE] ?: defaults.dailyBaselineDate,
                 autoStartOnBoot = prefs[Keys.AUTO_START_ON_BOOT] ?: defaults.autoStartOnBoot,
                 wasVpnRunning = prefs[Keys.WAS_VPN_RUNNING] ?: defaults.wasVpnRunning,
             )

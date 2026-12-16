@@ -127,8 +127,17 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             }
 
             ACTION_START, null -> {
-                serviceScope.launch {
-                    (application as? SpeedInternetApplication)?.preferencesRepository?.setWasVpnRunning(true)
+                serviceScope.launch(Dispatchers.IO) {
+                    val repo = (application as? SpeedInternetApplication)?.preferencesRepository
+                    if (repo != null) {
+                        repo.setWasVpnRunning(true)
+                        val prefs = repo.preferencesFlow.first()
+                        val todayDate = DailyDataUsageRepository.localDateString()
+                        if (prefs.dailyBaselineDate != todayDate) {
+                            val systemBytes = DailyDataUsageRepository.getTodayWifiUsedBytes(this@SpeedControlVpnService)
+                            repo.setDailyBaseline(systemBytes, todayDate)
+                        }
+                    }
                 }
                 startOrRestartSession()
                 return START_STICKY
@@ -312,7 +321,21 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
             while (isActive && !isStopping) {
                 val prefs = latestPrefs
                 val transport = networkMonitor.currentPhysicalTransport()
-                val usedBytes = DailyDataUsageRepository.getTodayWifiUsedBytes(this@SpeedControlVpnService)
+                val todayDate = DailyDataUsageRepository.localDateString()
+                var baselineBytes = prefs.dailyBaselineBytes
+                var baselineDate = prefs.dailyBaselineDate
+                if (baselineDate != todayDate) {
+                    baselineBytes = 0L
+                    baselineDate = todayDate
+                    (application as? SpeedInternetApplication)?.preferencesRepository?.setDailyBaseline(0L, todayDate)
+                }
+                val systemBytes = DailyDataUsageRepository.getTodayWifiUsedBytes(this@SpeedControlVpnService)
+                val usedBytes = DailyDataUsageRepository.adjustedTodayWifiUsedBytes(
+                    systemWifiBytesToday = systemBytes,
+                    baselineBytes = baselineBytes,
+                    baselineDate = baselineDate,
+                    todayDate = todayDate,
+                )
                 val shouldThrottle = DailyDataUsagePolicy.shouldThrottleWifi(
                     transport = transport,
                     todayWifiUsedBytes = usedBytes,
