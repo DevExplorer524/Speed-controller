@@ -360,22 +360,16 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                     usedBytes,
                     currentDailyUsedDate,
                 )
-                val shouldThrottle = DailyDataUsagePolicy.shouldThrottleWifi(
-                    transport = transport,
-                    todayWifiUsedBytes = usedBytes,
-                    dailyLimitMb = prefs.dailyWifiLimitMb,
-                )
                 val shouldBlock = DailyDataUsagePolicy.shouldBlockWifi(
                     transport = transport,
                     todayWifiUsedBytes = usedBytes,
                     dailyLimitMb = prefs.dailyWifiLimitMb,
-                    action = prefs.dailyLimitAction,
                 )
-                if (shouldThrottle != isDailyLimitThrottled || shouldBlock != isDailyLimitBlocked) {
-                    isDailyLimitThrottled = shouldThrottle
+                if (shouldBlock != isDailyLimitBlocked) {
                     isDailyLimitBlocked = shouldBlock
-                    VpnStateHolder.updateDailyLimitThrottled(shouldThrottle)
+                    isDailyLimitThrottled = shouldBlock
                     VpnStateHolder.updateDailyLimitBlocked(shouldBlock)
+                    VpnStateHolder.updateDailyLimitThrottled(shouldBlock)
                     sessionMutex.withLock {
                         if (!isStopping && nativeEngine != null) {
                             val effective = resolveEffectiveLimit(prefs, transport)
@@ -686,13 +680,12 @@ class SpeedControlVpnService : VpnService(), NativeVpnCallback {
                 NetworkTransport.OTHER, NetworkTransport.NONE -> prefs.activeLimit
             }
         }
-        return if (isDailyLimitThrottled && transport == NetworkTransport.WIFI) {
+        return if (isDailyLimitBlocked && transport == NetworkTransport.WIFI) {
             DailyDataUsagePolicy.resolveLimitWithDailyCap(
                 normalLimit = normalLimit,
                 transport = transport,
                 todayWifiUsedBytes = Long.MAX_VALUE,
                 dailyLimitMb = prefs.dailyWifiLimitMb,
-                action = prefs.dailyLimitAction,
             )
         } else {
             normalLimit

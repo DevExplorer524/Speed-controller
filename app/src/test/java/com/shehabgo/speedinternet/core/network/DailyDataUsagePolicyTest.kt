@@ -23,23 +23,23 @@ class DailyDataUsagePolicyTest {
             normalLimit = normalLimit,
             transport = NetworkTransport.WIFI,
             todayWifiUsedBytes = usedBytes,
-            dailyLimitMb = 1024L,
+            dailyLimitMb = 1000L,
         )
         assertEquals(normalLimit, resolved)
     }
 
     @Test
-    fun wifiAtOrOverLimit_applies900Kbps() {
-        val usedBytes = 1024L * 1024L * 1024L
+    fun wifiAtOrOverLimit_blocksWifi() {
+        val usedBytes = 1000L * 1024L * 1024L
         val resolved = DailyDataUsagePolicy.resolveLimitWithDailyCap(
             normalLimit = normalLimit,
             transport = NetworkTransport.WIFI,
             todayWifiUsedBytes = usedBytes,
-            dailyLimitMb = 1024L,
+            dailyLimitMb = 1000L,
         )
-        assertEquals(DailyDataUsagePolicy.THROTTLE_900_KBPS_BYTES_PER_SEC, resolved.downloadBytesPerSec)
-        assertEquals(DailyDataUsagePolicy.THROTTLE_900_KBPS_BYTES_PER_SEC, resolved.uploadBytesPerSec)
-        assertEquals(DailyDataUsagePolicy.PRESET_DAILY_LIMIT_THROTTLE_ID, resolved.presetId)
+        assertEquals(DailyDataUsagePolicy.BLOCK_BYTES_PER_SEC, resolved.downloadBytesPerSec)
+        assertEquals(DailyDataUsagePolicy.BLOCK_BYTES_PER_SEC, resolved.uploadBytesPerSec)
+        assertEquals(DailyDataUsagePolicy.PRESET_DAILY_LIMIT_BLOCK_ID, resolved.presetId)
     }
 
     @Test
@@ -49,7 +49,7 @@ class DailyDataUsagePolicyTest {
             normalLimit = normalLimit,
             transport = NetworkTransport.CELLULAR,
             todayWifiUsedBytes = usedBytes,
-            dailyLimitMb = 1024L,
+            dailyLimitMb = 1000L,
         )
         assertEquals(normalLimit, resolved)
     }
@@ -66,63 +66,10 @@ class DailyDataUsagePolicyTest {
 
         assertTrue(afterMidnight > beforeMidnight)
         assertFalse(
-            DailyDataUsagePolicy.shouldThrottleWifi(
-                transport = NetworkTransport.WIFI,
-                todayWifiUsedBytes = 0L,
-                dailyLimitMb = 1024L,
-            ),
-        )
-    }
-
-    @Test
-    fun blockMode_wifiUnderLimit_usesNormalSpeed() {
-        val usedBytes = 500L * 1024L * 1024L
-        val resolved = DailyDataUsagePolicy.resolveLimitWithDailyCap(
-            normalLimit = normalLimit,
-            transport = NetworkTransport.WIFI,
-            todayWifiUsedBytes = usedBytes,
-            dailyLimitMb = 1024L,
-            action = com.shehabgo.speedinternet.core.model.DailyLimitAction.BLOCK_WIFI,
-        )
-        assertEquals(normalLimit, resolved)
-    }
-
-    @Test
-    fun blockMode_wifiOverLimit_applies1BytePerSec() {
-        val usedBytes = 1024L * 1024L * 1024L
-        val resolved = DailyDataUsagePolicy.resolveLimitWithDailyCap(
-            normalLimit = normalLimit,
-            transport = NetworkTransport.WIFI,
-            todayWifiUsedBytes = usedBytes,
-            dailyLimitMb = 1024L,
-            action = com.shehabgo.speedinternet.core.model.DailyLimitAction.BLOCK_WIFI,
-        )
-        assertEquals(DailyDataUsagePolicy.BLOCK_BYTES_PER_SEC, resolved.downloadBytesPerSec)
-        assertEquals(DailyDataUsagePolicy.BLOCK_BYTES_PER_SEC, resolved.uploadBytesPerSec)
-        assertEquals(DailyDataUsagePolicy.PRESET_DAILY_LIMIT_BLOCK_ID, resolved.presetId)
-    }
-
-    @Test
-    fun blockMode_mobileDataOverLimit_usesNormalSpeed() {
-        val usedBytes = 2048L * 1024L * 1024L
-        val resolved = DailyDataUsagePolicy.resolveLimitWithDailyCap(
-            normalLimit = normalLimit,
-            transport = NetworkTransport.CELLULAR,
-            todayWifiUsedBytes = usedBytes,
-            dailyLimitMb = 1024L,
-            action = com.shehabgo.speedinternet.core.model.DailyLimitAction.BLOCK_WIFI,
-        )
-        assertEquals(normalLimit, resolved)
-    }
-
-    @Test
-    fun blockMode_newDay_resetsToNormalSpeed() {
-        assertFalse(
             DailyDataUsagePolicy.shouldBlockWifi(
                 transport = NetworkTransport.WIFI,
                 todayWifiUsedBytes = 0L,
-                dailyLimitMb = 1024L,
-                action = com.shehabgo.speedinternet.core.model.DailyLimitAction.BLOCK_WIFI,
+                dailyLimitMb = 1000L,
             ),
         )
     }
