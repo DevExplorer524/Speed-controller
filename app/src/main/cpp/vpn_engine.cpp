@@ -282,6 +282,7 @@ struct VpnEngineContext {
     std::deque<std::vector<uint8_t>> tun_tx_queue;
     bool tun_tx_epoll_enabled = false;
 
+    bool global_hard_block = false;
     std::unordered_set<TcpSession *> tcp_sessions;
     std::unordered_set<UdpSession *> udp_sessions;
     std::vector<TcpSession *> pending_tcp_delete;
@@ -1191,8 +1192,24 @@ void apply_pending_config(VpnEngineContext *ctx, int64_t now_ns) {
         }
     }
 
-    // Immediately terminate active sessions belonging to newly blocked UIDs
-    if (!ctx->blocked_uids.empty()) {
+    // Immediately terminate active sessions when global hard block is active or for newly blocked UIDs
+    ctx->global_hard_block = (snapshot.global_dl_bps == 1ULL && snapshot.global_ul_bps == 1ULL);
+    if (ctx->global_hard_block) {
+        std::vector<TcpSession *> active_tcp(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
+        for (TcpSession *s : active_tcp) {
+            if (!s->closed) {
+                close_tcp_session(s, true);
+            }
+        }
+        std::vector<UdpSession *> active_udp(ctx->udp_sessions.begin(), ctx->udp_sessions.end());
+        for (UdpSession *s : active_udp) {
+            if (!s->closed) {
+                close_udp_session(s);
+            }
+        }
+        ctx->tun_tx_queue.clear();
+        update_tun_epoll(ctx);
+    } else if (!ctx->blocked_uids.empty()) {
         std::vector<TcpSession *> active_tcp(ctx->tcp_sessions.begin(), ctx->tcp_sessions.end());
         for (TcpSession *s : active_tcp) {
             if (!s->closed && is_uid_blocked(ctx, s->uid)) {
@@ -1226,6 +1243,7 @@ void handle_tun_readable(VpnEngineContext *ctx) {
             break;
         }
         if (n == 0) break;
+        if (ctx->global_hard_block) continue;
 
         struct pbuf *p = pbuf_alloc(PBUF_RAW, static_cast<u16_t>(n), PBUF_POOL);
         if (!p) continue;
