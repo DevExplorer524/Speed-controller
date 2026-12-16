@@ -67,4 +67,14 @@ object DailyDataUsageRepository {
         }
         return calendar.timeInMillis
     }
+
+    fun localDateString(nowMillis: Long = System.currentTimeMillis()): String {
+        val calendar = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+        }
+        val year = calendar.get(Calendar.YEAR)
+        val month = calendar.get(Calendar.MONTH) + 1
+        val day = calendar.get(Calendar.DAY_OF_MONTH)
+        return "%04d-%02d-%02d".format(year, month, day)
+    }
 }
