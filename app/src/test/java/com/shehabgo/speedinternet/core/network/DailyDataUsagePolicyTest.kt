@@ -110,4 +110,42 @@ class DailyDataUsagePolicyTest {
             ),
         )
     }
+
+    @Test
+    fun blockedYesterday_newDay_resetsCounterToZeroAndUnblocks() {
+        val yesterday = "2026-12-16"
+        val today = "2026-12-17"
+        val yesterdayUsedBytes = 1000L * 1024L * 1024L
+
+        assertTrue(
+            DailyDataUsagePolicy.shouldBlockWifi(
+                transport = NetworkTransport.WIFI,
+                todayWifiUsedBytes = yesterdayUsedBytes,
+                dailyLimitMb = 1000L,
+            ),
+        )
+
+        val todayUsedBytes = DailyDataUsagePolicy.resolveDailyUsedBytes(
+            savedBytes = yesterdayUsedBytes,
+            savedDate = yesterday,
+            todayDate = today,
+        )
+        assertEquals(0L, todayUsedBytes)
+        assertFalse(
+            DailyDataUsagePolicy.shouldBlockWifi(
+                transport = NetworkTransport.WIFI,
+                todayWifiUsedBytes = todayUsedBytes,
+                dailyLimitMb = 1000L,
+            ),
+        )
+        assertEquals(
+            normalLimit,
+            DailyDataUsagePolicy.resolveLimitWithDailyCap(
+                normalLimit = normalLimit,
+                transport = NetworkTransport.WIFI,
+                todayWifiUsedBytes = todayUsedBytes,
+                dailyLimitMb = 1000L,
+            ),
+        )
+    }
 }
