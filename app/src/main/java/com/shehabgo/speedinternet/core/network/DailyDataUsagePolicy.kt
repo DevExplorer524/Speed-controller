@@ -59,4 +59,13 @@ object DailyDataUsagePolicy {
             )
         }
     }
+
+    fun resolveDailyUsedBytes(
+        savedBytes: Long,
+        savedDate: String,
+        todayDate: String,
+    ): Long {
+        if (savedDate != todayDate) return 0L
+        return savedBytes.coerceAtLeast(0L)
+    }
 }

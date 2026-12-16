@@ -126,4 +126,41 @@ class DailyDataUsagePolicyTest {
             ),
         )
     }
+
+    @Test
+    fun resolveDailyUsedBytes_firstStartOfDay_startsAtZero() {
+        assertEquals(
+            0L,
+            DailyDataUsagePolicy.resolveDailyUsedBytes(
+                savedBytes = 500L * 1024L * 1024L,
+                savedDate = "",
+                todayDate = "2026-12-16",
+            ),
+        )
+    }
+
+    @Test
+    fun resolveDailyUsedBytes_restartSameDay_keepsSavedBytes() {
+        val saved = 250L * 1024L * 1024L
+        assertEquals(
+            saved,
+            DailyDataUsagePolicy.resolveDailyUsedBytes(
+                savedBytes = saved,
+                savedDate = "2026-12-16",
+                todayDate = "2026-12-16",
+            ),
+        )
+    }
+
+    @Test
+    fun resolveDailyUsedBytes_newDay_resetsToZero() {
+        assertEquals(
+            0L,
+            DailyDataUsagePolicy.resolveDailyUsedBytes(
+                savedBytes = 900L * 1024L * 1024L,
+                savedDate = "2026-12-16",
+                todayDate = "2026-12-17",
+            ),
+        )
+    }
 }

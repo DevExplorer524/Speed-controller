@@ -297,6 +297,8 @@ data class AppPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dailyWifiLimitMb: Long = 1024L,
     val dailyLimitAction: DailyLimitAction = DailyLimitAction.SLOW_DOWN,
+    val dailyUsedBytes: Long = 0L,
+    val dailyUsedDate: String = "",
     val autoStartOnBoot: Boolean = true,
     val wasVpnRunning: Boolean = false,
 )

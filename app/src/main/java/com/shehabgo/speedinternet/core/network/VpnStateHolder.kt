@@ -37,12 +37,19 @@ object VpnStateHolder {
     private val _isDailyLimitBlocked = MutableStateFlow(false)
     val isDailyLimitBlocked: StateFlow<Boolean> = _isDailyLimitBlocked.asStateFlow()
 
+    private val _dailyWifiUsedBytes = MutableStateFlow(0L)
+    val dailyWifiUsedBytes: StateFlow<Long> = _dailyWifiUsedBytes.asStateFlow()
+
     fun updateDailyLimitThrottled(throttled: Boolean) {
         _isDailyLimitThrottled.value = throttled
     }
 
     fun updateDailyLimitBlocked(blocked: Boolean) {
         _isDailyLimitBlocked.value = blocked
+    }
+
+    fun updateDailyWifiUsedBytes(bytes: Long) {
+        _dailyWifiUsedBytes.value = bytes.coerceAtLeast(0L)
     }
 
     @Volatile

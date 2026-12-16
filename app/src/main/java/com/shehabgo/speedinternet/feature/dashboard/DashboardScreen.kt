@@ -351,9 +351,20 @@ fun DashboardScreen(
                 val isBlocked by VpnStateHolder.isDailyLimitBlocked.collectAsStateWithLifecycle()
                 val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
+                val liveDailyUsedBytes by VpnStateHolder.dailyWifiUsedBytes.collectAsStateWithLifecycle()
+                val todayDate = DailyDataUsageRepository.localDateString()
+                val displayedUsedBytes = if (isActive) {
+                    liveDailyUsedBytes
+                } else {
+                    DailyDataUsagePolicy.resolveDailyUsedBytes(
+                        savedBytes = prefs.dailyUsedBytes,
+                        savedDate = prefs.dailyUsedDate,
+                        todayDate = todayDate,
+                    )
+                }
+
                 DailyWifiUsageCard(
-                    hasUsageAccess = hasUsageAccess,
-                    usedBytes = dailyWifiUsedBytes,
+                    usedBytes = displayedUsedBytes,
                     limitMb = prefs.dailyWifiLimitMb,
                     limitAction = prefs.dailyLimitAction,
                     isThrottled = isThrottled,
@@ -367,12 +378,6 @@ fun DashboardScreen(
                         coroutineScope.launch {
                             app?.preferencesRepository?.setDailyWifiLimitMb(newLimitMb)
                         }
-                    },
-                    onRequestUsageAccess = {
-                        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        context.startActivity(intent)
                     },
                 )
 
@@ -813,7 +818,6 @@ private fun DashboardRtlLargeFontPreview() {
 
 @Composable
 private fun DailyWifiUsageCard(
-    hasUsageAccess: Boolean,
     usedBytes: Long,
     limitMb: Long,
     limitAction: com.shehabgo.speedinternet.core.model.DailyLimitAction,
@@ -821,7 +825,6 @@ private fun DailyWifiUsageCard(
     isBlocked: Boolean,
     onSelectLimitAction: (com.shehabgo.speedinternet.core.model.DailyLimitAction) -> Unit,
     onSaveLimitMb: (Long) -> Unit,
-    onRequestUsageAccess: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     var showEditDialog by remember { mutableStateOf(false) }
@@ -893,35 +896,21 @@ private fun DailyWifiUsageCard(
                 )
             }
 
-            if (!hasUsageAccess) {
-                Text(
-                    text = stringResource(R.string.daily_usage_permission_rationale),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = onRequestUsageAccess,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(text = stringResource(R.string.daily_usage_grant_permission))
-                }
-            } else {
-                val usedMb = usedBytes / (1024L * 1024L)
-                val limitBytes = (limitMb.coerceAtLeast(1L)) * 1024L * 1024L
-                val progress = (usedBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
-                Text(
-                    text = stringResource(R.string.daily_usage_used_of_limit_mb, usedMb, limitMb),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Medium,
-                    color = scheme.onSurface,
-                )
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp),
-                )
-            }
+            val usedMb = usedBytes / (1024L * 1024L)
+            val limitBytes = (limitMb.coerceAtLeast(1L)) * 1024L * 1024L
+            val progress = (usedBytes.toFloat() / limitBytes.toFloat()).coerceIn(0f, 1f)
+            Text(
+                text = stringResource(R.string.daily_usage_used_of_limit_mb, usedMb, limitMb),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+            )
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp),
+            )
         }
     }
 
